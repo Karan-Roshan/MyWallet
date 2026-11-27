@@ -61,7 +61,7 @@ export async function sendOtp(email) {
     if (!err.unavailable) throw err; // e.g. "wait 30 seconds", invalid email, sending failed
   }
   // …or, with no server at all, make one in the browser and show it.
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const code = Array.from({ length: 6 }, () => 1 + Math.floor(Math.random() * 9)).join(''); // digits 1–9
   sessionStorage.setItem(DEMO_OTP_KEY, JSON.stringify({ email, code }));
   return { demoCode: code, emailed: false };
 }

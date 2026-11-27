@@ -10,8 +10,6 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import express from 'express';
 import cors from 'cors';
-import { getMailer } from '../utils/mailer.js';
-import { otpEmail } from '../utils/otpEmail.js';
 import { connectDb, dbStatus, isDbReady, loadUserData, saveUserData, userExists } from '../db/mongo.js';
 import { createSession, requireSession } from '../auth/session.js';
 
@@ -24,7 +22,8 @@ const OTP_TTL_MS = 10 * 60 * 1000;
 const RESEND_AFTER_MS = 30 * 1000;
 const MAX_ATTEMPTS = 5;
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
-const emailConfigured = () => process.env.MAIL_TRANSPORT === 'log' || Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+/** 6 random digits, each 1–9 (no zeros). */
+const makeCode = () => Array.from({ length: 6 }, () => crypto.randomInt(1, 10)).join('');
 const hash = (code) => crypto.createHash('sha256').update(code).digest('hex');
 
 /** email → { hash, sentAt, expiresAt, attempts } — codes are kept hashed, in memory only. */
@@ -38,7 +37,7 @@ app.use(express.json({ limit: '5mb' })); // user data can include a profile phot
 /** API routes: served at /api/* (production) and /* (local dev, where Vite strips /api). */
 const api = express.Router();
 
-api.get('/health', (_req, res) => res.json({ ok: true, email: emailConfigured(), db: dbStatus().state }));
+api.get('/health', (_req, res) => res.json({ ok: true, db: dbStatus().state }));
 
 api.post('/otp/send', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
@@ -49,20 +48,9 @@ api.post('/otp/send', async (req, res) => {
     return res.status(429).json({ error: `Please wait ${wait} seconds before asking for another code.` });
   }
 
-  const code = String(crypto.randomInt(100000, 1000000));
+  // The code is shown on the website (not emailed); the server still checks it on /otp/verify.
+  const code = makeCode();
   codes.set(email, { hash: hash(code), sentAt: Date.now(), expiresAt: Date.now() + OTP_TTL_MS, attempts: 0 });
-
-  // Email the code when SMTP is set up; otherwise (or if sending fails) return it so the page can show it.
-  if (emailConfigured()) {
-    try {
-      const { subject, text, html } = otpEmail(code);
-      await getMailer().sendMail({ from: process.env.MAIL_FROM || `MyWallet <${process.env.SMTP_USER}>`, to: email, subject, text, html });
-      console.log(`Code sent to ${email}`);
-      return res.json({ ok: true, emailed: true });
-    } catch (err) {
-      console.error('Could not send email, showing the code on screen instead:', err.message);
-    }
-  }
   return res.json({ ok: true, emailed: false, code });
 });
 
@@ -144,7 +132,5 @@ if (process.env.MONGODB_URI && process.env.MONGODB_URI.includes('<db_password>')
 
 app.listen(PORT, HOST, () => {
   console.log(`MyWallet server on http://${HOST}:${PORT}`);
-  console.log(emailConfigured()
-    ? `Sending login codes from ${process.env.SMTP_USER}`
-    : 'Email is NOT set up: login codes are shown on screen (add SMTP_USER and SMTP_PASS to email them).');
+  console.log('Login codes are shown on the website (email is off).');
 });
