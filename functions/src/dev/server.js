@@ -1,12 +1,13 @@
 /**
- * Local mail server for MyWallet (no Firebase needed).
- *   npm run mail        → http://127.0.0.1:8787
- * Emails the one-time login code using the SMTP account in functions/.env (e.g. Gmail + App Password).
- * The Vite dev server forwards /api/* here.
+ * MyWallet server: emails login codes, stores data in MongoDB, and (in production) serves the website.
+ *   Local:      npm run mail  → http://127.0.0.1:8787  (the Vite dev server forwards /api/* here)
+ *   Production: npm start (repo root) → serves client/dist + the API under /api on $PORT (e.g. Render)
+ * Settings come from functions/.env locally, or from the host's environment variables in production.
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
 import express from 'express';
 import cors from 'cors';
 import { getMailer } from '../utils/mailer.js';
@@ -17,24 +18,29 @@ import { createSession, requireSession } from '../auth/session.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 try { process.loadEnvFile(path.join(here, '../../.env')); } catch { /* no .env yet */ }
 
-const PORT = Number(process.env.MAIL_PORT || 8787);
+const PORT = Number(process.env.PORT || process.env.MAIL_PORT || 8787);
+const HOST = process.env.PORT ? '0.0.0.0' : '127.0.0.1'; // hosts like Render set PORT
 const OTP_TTL_MS = 10 * 60 * 1000;
 const RESEND_AFTER_MS = 30 * 1000;
 const MAX_ATTEMPTS = 5;
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
-const emailConfigured = () => process.env.MAIL_TRANSPORT === 'log' || Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+const emailConfigured = () => process.env.MAIL_TRANSPORT === 'log' || Boolean(process.env.BREVO_API_KEY) || Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
 const hash = (code) => crypto.createHash('sha256').update(code).digest('hex');
 
 /** email → { hash, sentAt, expiresAt, attempts } — codes are kept hashed, in memory only. */
 const codes = new Map();
 
 const app = express();
+app.disable('x-powered-by');
 app.use(cors({ origin: true }));
 app.use(express.json({ limit: '5mb' })); // user data can include a profile photo
 
-app.get('/health', (_req, res) => res.json({ ok: true, email: emailConfigured(), db: dbStatus().state }));
+/** API routes: served at /api/* (production) and /* (local dev, where Vite strips /api). */
+const api = express.Router();
 
-app.post('/otp/send', async (req, res) => {
+api.get('/health', (_req, res) => res.json({ ok: true, email: emailConfigured(), db: dbStatus().state }));
+
+api.post('/otp/send', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   if (!emailConfigured()) return res.status(503).json({ error: 'Email sending is not set up yet.', code: 'EMAIL_NOT_CONFIGURED' });
@@ -58,7 +64,7 @@ app.post('/otp/send', async (req, res) => {
   return res.json({ ok: true, emailed: true });
 });
 
-app.post('/otp/verify', (req, res) => {
+api.post('/otp/verify', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const code = String(req.body?.code || '').trim();
   const entry = codes.get(email);
@@ -83,20 +89,20 @@ app.post('/otp/verify', (req, res) => {
 const needDb = (_req, res, next) => (isDbReady() ? next() : res.status(503).json({ error: 'Database not connected.', code: 'DB_UNAVAILABLE' }));
 
 /** Does an account exist for this email? (used by Log in / Sign up) */
-app.post('/account/exists', needDb, async (req, res) => {
+api.post('/account/exists', needDb, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   return res.json({ exists: await userExists(email) });
 });
 
 /** Load the logged-in user's data (null if they have none yet). */
-app.get('/data', needDb, requireSession, async (req, res) => {
+api.get('/data', needDb, requireSession, async (req, res) => {
   try { return res.json(await loadUserData(req.email)); }
   catch (err) { console.error('load failed', err.message); return res.status(500).json({ error: 'Couldn’t load your data.' }); }
 });
 
 /** Save the logged-in user's data. Refused (409 + the newer copy) if another device saved first. */
-app.put('/data', needDb, requireSession, async (req, res) => {
+api.put('/data', needDb, requireSession, async (req, res) => {
   const data = req.body?.data;
   if (!data || typeof data !== 'object' || Array.isArray(data)) return res.status(400).json({ error: 'Invalid data.' });
   try {
@@ -107,11 +113,22 @@ app.put('/data', needDb, requireSession, async (req, res) => {
 });
 
 // AI expense reading (only if an Anthropic key is set; otherwise the app uses its built-in reader).
-app.post('/parse-expenses', async (req, res) => {
+api.post('/parse-expenses', async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'AI not configured' });
   const { parseExpensesHandler } = await import('../ai/parseExpenses.js');
   return parseExpensesHandler(req, res);
 });
+
+app.use('/api', api);
+app.use(api);
+
+// Production: serve the built website (client/dist), and send every other page to index.html (React Router).
+const dist = path.join(here, '../../../client/dist');
+if (fs.existsSync(path.join(dist, 'index.html'))) {
+  app.use(express.static(dist, { index: false, maxAge: '1h' }));
+  app.get('*', (req, res, next) => (req.path.startsWith('/api/') ? next() : res.sendFile(path.join(dist, 'index.html'))));
+  console.log('Serving the website from client/dist');
+}
 
 if (process.env.MONGODB_URI && process.env.MONGODB_URI.includes('<db_password>')) {
   console.log('MongoDB: replace <db_password> in MONGODB_URI (functions/.env) with your database user\'s password.');
@@ -123,9 +140,9 @@ if (process.env.MONGODB_URI && process.env.MONGODB_URI.includes('<db_password>')
   console.log('MongoDB is NOT set up: add MONGODB_URI to functions/.env (data stays in the browser until then).');
 }
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`MyWallet mail server on http://127.0.0.1:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`MyWallet server on http://${HOST}:${PORT}`);
   console.log(emailConfigured()
-    ? `Sending login codes from ${process.env.SMTP_USER}`
+    ? `Sending login codes ${process.env.BREVO_API_KEY ? 'with Brevo' : 'from ' + process.env.SMTP_USER}`
     : 'Email is NOT set up: add SMTP_USER and SMTP_PASS to functions/.env (codes will show on screen until then).');
 });
