@@ -134,11 +134,11 @@ export default function Login() {
                 <button className="btn-link" onClick={() => setStage('email')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, paddingLeft: 0 }}>
                   <Icon name="arrowLeft" size={16} /> Back
                 </button>
-                <h2 style={{ marginTop: 8 }}>Check your inbox</h2>
-                <p className="lead">Enter the 6-digit code sent to <strong style={{ color: 'var(--text)' }}>{email}</strong></p>
+                <h2 style={{ marginTop: 8 }}>{demoCode ? 'Enter your code' : 'Check your inbox'}</h2>
+                <p className="lead">Enter the 6-digit code {demoCode ? 'for' : 'sent to'} <strong style={{ color: 'var(--text)' }}>{email}</strong></p>
               </div>
               {demoCode ? (
-                <div className="callout"><Icon name="info" /><div className="small">Email sending isn’t set up yet, so here’s your code: <strong className="num" style={{ letterSpacing: '.15em' }}>{demoCode}</strong></div></div>
+                <div className="callout"><Icon name="info" /><div className="small">Your login code: <strong className="num" style={{ letterSpacing: '.15em' }}>{demoCode}</strong></div></div>
               ) : (
                 <div className="callout"><Icon name="mail" /><div className="small">We’ve emailed you a 6-digit code. It can take a minute to arrive; check your spam folder too.</div></div>
               )}

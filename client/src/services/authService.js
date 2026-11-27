@@ -49,18 +49,18 @@ export async function accountExists(email) {
 
 export async function sendOtp(email) {
   if (isFirebaseEnabled) {
-    await apiPost('/otp/send', { email });
-    return { demoCode: null };
+    const res = await apiPost('/otp/send', { email });
+    return { demoCode: res.code || null };
   }
-  // Demo mode: email the code through the local mail server if it's running and set up…
+  // The server makes the code: it emails it, or returns it to show on screen when email isn't set up…
   try {
-    await apiPost('/otp/send', { email });
+    const res = await apiPost('/otp/send', { email });
     sessionStorage.setItem(DEMO_OTP_KEY, JSON.stringify({ email, emailed: true }));
-    return { demoCode: null, emailed: true };
+    return { demoCode: res.code || null, emailed: Boolean(res.emailed) };
   } catch (err) {
     if (!err.unavailable) throw err; // e.g. "wait 30 seconds", invalid email, sending failed
   }
-  // …otherwise show the code on screen.
+  // …or, with no server at all, make one in the browser and show it.
   const code = String(Math.floor(100000 + Math.random() * 900000));
   sessionStorage.setItem(DEMO_OTP_KEY, JSON.stringify({ email, code }));
   return { demoCode: code, emailed: false };
