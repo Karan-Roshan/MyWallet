@@ -10,13 +10,16 @@ const SYSTEM = `You turn an Indian user's spoken or typed note about spending in
 - Category must be one of: ${CATEGORIES.join(', ')}. Swiggy/Zomato/coffee/restaurants/drinks are Food & Drink; Blinkit/Zepto/Instamart/BigBasket/Amazon/Flipkart/Myntra are Shopping; Uber/Ola/Rapido/bus/metro/petrol are Transportation; electricity/rent/water are Bills; books/fees/courses are Education; medicine/doctor/pharmacy are Health; mobile recharge/Jio/Airtel are Phone; movies and anything else go to Other.
 - merchant is the shop, app or item in Title Case (e.g. "Coffee", "Blinkit").
 - payment_mode is one of UPI, Cash, Card, Net Banking, Wallet. Default to UPI if not said.
-- date is YYYY-MM-DD, relative to today's date given below. "kal"/"yesterday" means one day before today.
+- date is YYYY-MM-DD, relative to today's date given below. "kal"/"yesterday" means one day before today, "parso" two days before.
+  A day and month with no year that hasn't come yet this year means last year. If no date is said, use today.
+- time is HH:MM, 24-hour ("3 pm" → 15:00, "shaam 7 baje" → 19:00, "subah 9 baje" → 09:00). If no time is said, use the current time given below.
 - Return an empty list if the note contains no expense.`;
 
-/** POST /parse-expenses  { text, today } → { expenses: [...] } */
+/** POST /parse-expenses  { text, today, now } → { expenses: [...] } */
 export async function parseExpensesHandler(req, res) {
   const text = String(req.body?.text || '').trim().slice(0, 1000);
   const today = /^\d{4}-\d{2}-\d{2}$/.test(req.body?.today) ? req.body.today : new Date().toISOString().slice(0, 10);
+  const now = /^([01]\d|2[0-3]):[0-5]\d$/.test(req.body?.now) ? req.body.now : new Date().toTimeString().slice(0, 5);
   if (!text) return res.status(400).json({ error: 'text is required' });
 
   try {
@@ -27,7 +30,7 @@ export async function parseExpensesHandler(req, res) {
       fallbacks: 'default',
       output_config: { effort: 'low', format: { type: 'json_schema', schema: expenseSchema } },
       system: SYSTEM,
-      messages: [{ role: 'user', content: `Today is ${today}.\nNote: ${text}` }],
+      messages: [{ role: 'user', content: `Today is ${today}, and the time now is ${now}.\nNote: ${text}` }],
     });
 
     if (response.stop_reason === 'refusal') return res.status(422).json({ error: 'Could not read that note' });

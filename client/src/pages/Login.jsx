@@ -3,8 +3,7 @@ import WalletIcon from '../components/common/WalletIcon';
 import { useAuth } from '../context/AuthContext';
 import Icon from '../components/common/Icon';
 import OtpInput from '../components/common/OtpInput';
-import { capitalizeFirst } from '../utils/format';
-import { emailError, cleanPhone, isValidPhone, isValidEmail } from '../utils/validate';
+import { emailError, isValidEmail } from '../utils/validate';
 
 const FEATURES = [
   { icon: 'wallet', title: 'A clear daily limit', text: 'Your monthly budget becomes one simple amount for each day.' },
@@ -14,9 +13,7 @@ const FEATURES = [
 
 export default function Login() {
   const { sendOtp, verifyOtp, accountExists } = useAuth();
-  const [phone, setPhone] = useState('');
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [stage, setStage] = useState('email');
@@ -34,10 +31,8 @@ export default function Login() {
 
   const onSend = run(async () => {
     const mail = email.trim().toLowerCase();
-    if (mode === 'signup' && !name.trim()) throw new Error('Please enter your full name.');
     const emailProblem = emailError(mail);
     if (emailProblem) { setError(typeof emailProblem === 'string' ? emailProblem : { text: emailProblem.text, fix: emailProblem.suggestion }); return; }
-    if (mode === 'signup' && !isValidPhone(phone)) throw new Error('Enter a valid 10-digit mobile number (starting with 6, 7, 8 or 9).');
     const exists = await accountExists(mail);
     if (mode === 'login' && exists === false) { setError({ text: 'No account found with this email.', action: 'signup' }); return; }
     if (mode === 'signup' && exists === true) { setError({ text: 'An account with this email already exists.', action: 'login' }); return; }
@@ -49,10 +44,10 @@ export default function Login() {
   const onVerify = run(async () => {
     const mail = email.trim().toLowerCase();
     if (mode === 'signup') {
-      // Saved with the new account; the profile reads it on first load.
-      try { sessionStorage.setItem('rozkharcha:newProfile', JSON.stringify({ email: mail, name: capitalizeFirst(name), phone: cleanPhone(phone) })); } catch { /* ignore */ }
+      // Saved with the new account; the profile reads it on first load. Name and phone are asked in the setup wizard.
+      try { sessionStorage.setItem('rozkharcha:newProfile', JSON.stringify({ email: mail })); } catch { /* ignore */ }
     }
-    await verifyOtp(mail, code.trim(), mode === 'signup' ? capitalizeFirst(name) : undefined);
+    await verifyOtp(mail, code.trim());
   });
 
   return (
@@ -101,31 +96,13 @@ export default function Login() {
                 <h2 className="auth-title">{mode === 'login' ? 'Welcome back 👋' : 'Create your account'}</h2>
               </div>
               <form id="auth-form" className="form" onSubmit={onSend} noValidate>
-                {mode === 'signup' && (
-                  <label className="field">
-                    <span className="field-label">Full name</span>
-                    <div className="input-icon">
-                      <Icon name="user" size={18} />
-                      <input required autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Karan Roshan" autoComplete="name" autoCapitalize="words" maxLength={40} />
-                    </div>
-                  </label>
-                )}
                 <label className="field">
                   <span className="field-label">Email address</span>
                   <div className="input-icon">
                     <Icon name="mail" size={18} />
-                    <input type="email" required autoFocus={mode === 'login'} value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} placeholder="name@gmail.com" autoComplete="email" inputMode="email" aria-invalid={Boolean(email) && !isValidEmail(email)} />
+                    <input type="email" required autoFocus value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} placeholder="name@gmail.com" autoComplete="email" inputMode="email" aria-invalid={Boolean(email) && !isValidEmail(email)} />
                   </div>
                 </label>
-                {mode === 'signup' && (
-                  <label className="field">
-                    <span className="field-label">Phone number</span>
-                    <div className="phone-input">
-                      <span>+91</span>
-                      <input type="tel" inputMode="numeric" required value={phone} onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '').slice(0, 10)); setError(null); }} placeholder="9876543210" autoComplete="tel-national" maxLength={10} />
-                    </div>
-                  </label>
-                )}
               </form>
             </>
           ) : (

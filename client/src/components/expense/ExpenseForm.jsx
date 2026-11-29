@@ -8,7 +8,7 @@ import { todayKey, nowTime, timeOfExpense } from '../../utils/date';
 export default function ExpenseForm({ initial, onSubmit, submitLabel = 'Save' }) {
   const { categories, paymentMethods, defaultPaymentMethod } = useData();
   const [form, setForm] = useState({
-    type: 'expense', amount: '', category: 'Food & Drink', merchant: '', payment_mode: defaultPaymentMethod, date: todayKey(), note: '',
+    type: 'expense', amount: '', category: 'Food & Drink', merchant: '', payment_mode: defaultPaymentMethod, date: todayKey(),
     ...initial,
     ...(initial?.paid != null && { amount: initial.paid }),
     time: initial?.id ? timeOfExpense(initial) : nowTime(),
@@ -23,7 +23,7 @@ export default function ExpenseForm({ initial, onSubmit, submitLabel = 'Save' })
   };
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form hscroll-form" onSubmit={submit}>
       <div className="segmented">
         <button type="button" className={form.type === 'expense' ? 'active' : ''} onClick={() => setType('expense')}>Expense</button>
         <button type="button" className={form.type === 'income' ? 'active' : ''} onClick={() => setType('income')}>Income</button>
@@ -67,7 +67,6 @@ export default function ExpenseForm({ initial, onSubmit, submitLabel = 'Save' })
         <label className="field"><span className="field-label">Date</span><input type="date" required value={form.date} onChange={set('date')} /></label>
         <label className="field"><span className="field-label">Time</span><input type="time" required value={form.time} onChange={set('time')} /></label>
       </div>
-      <label className="field"><span className="field-label">Note</span><input value={form.note} onChange={set('note')} placeholder="Optional" /></label>
 
       <button className="btn btn-primary btn-lg btn-block" type="submit">{submitLabel}</button>
     </form>

@@ -14,7 +14,7 @@ const formatPhone = (p) => (p ? `+91 ${p.slice(0, 5)} ${p.slice(5)}` : '');
 
 export default function Profile() {
   const { fullName, email, phone } = useProfile();
-  const { resetAll } = useData();
+  const { resetAll, setTourPending } = useData();
   const toast = useToast();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
@@ -64,6 +64,17 @@ export default function Profile() {
           <span className="card-title"><span className="icon-badge"><Icon name="sun" size={16} /></span>Appearance</span>
         </div>
         <div style={{ maxWidth: 420 }}><ThemeSegmented /></div>
+      </section>
+
+      <section className="card span-2">
+        <div className="danger-row">
+          <span className="icon-badge"><Icon name="sparkles" size={18} /></span>
+          <div className="grow">
+            <h3>Guided Tour</h3>
+            <p className="muted small">A quick step-by-step look at every page and what each button does.</p>
+          </div>
+          <button className="btn btn-secondary" onClick={() => setTourPending(true)}><Icon name="sparkles" size={16} /> Start the tour</button>
+        </div>
       </section>
 
       <section className="card danger-card span-2">

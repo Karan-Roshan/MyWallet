@@ -54,7 +54,7 @@ export default function CategoryForm({ initial, submitLabel, onSubmit, onCancel,
   };
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form hscroll-form" onSubmit={submit}>
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <span className="cat-bubble" style={{ '--c': color, flex: '0 0 48px', width: 48, height: 48, fontSize: '1.4rem' }}>
           <CategoryIcon category={asCategory()} />

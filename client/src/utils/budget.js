@@ -15,8 +15,19 @@ export const roundBudget = (amount) => {
   const step = roundingStep(n);
   return Math.floor(n / step) * step;
 };
-/** Monthly income used for budgeting: exactly what was entered (no rounding). */
-export const budgetIncome = (settings) => Math.max(0, Number(settings?.income) || 0);
+/**
+ * Income entries added during the month (`settings.extraIncome`: [{ date, amount }], see DataContext.settingsFor).
+ * They raise the month's total budget and go straight into savings; daily budgets are not changed.
+ */
+export const extraIncomeTotal = (settings) => (settings?.extraIncome || []).reduce((s, e) => s + Math.max(0, Number(e.amount) || 0), 0);
+/** Income entries dated up to and including `today` (saved the moment they're added). */
+export const extraIncomeSaved = (settings, today) =>
+  (settings?.extraIncome || []).filter((e) => e.date <= today).reduce((s, e) => s + Math.max(0, Number(e.amount) || 0), 0);
+/** Monthly income as set in the budget, without income entries: what the daily budget is made from. */
+const baseIncome = (settings) => Math.max(0, Number(settings?.income) || 0);
+
+/** Month's total income: what was set (no rounding) plus income entries added during the month. */
+export const budgetIncome = (settings) => Math.max(0, Number(settings?.income) || 0) + extraIncomeTotal(settings);
 
 /**
  * `settings.autopays` is the list of autopays that count in that month (see DataContext.settingsFor);
@@ -26,11 +37,11 @@ export const budgetIncome = (settings) => Math.max(0, Number(settings?.income) |
 /** Budget cost of the month's autopays (each spread over its cycle). */
 export const sumAutopays = (autopays = [], monthKey) => (monthKey ? autopayCostInMonth(autopays, monthKey) : autopays.reduce((s, a) => s + Number(a.amount || 0), 0));
 
-/** Unrounded budget for one day = Income ÷ days − what autopays cost that day (savings goal is a target only). */
+/** Unrounded budget for one day = Income ÷ days − what autopays cost that day (savings goal is a target only; income entries go to savings). */
 export const rawDayBudget = (settings, dateKey) => {
   if (!settings || !(Number(settings.income) > 0)) return 0;
   const n = daysInMonth(dateKey.slice(0, 7));
-  return Math.max(0, budgetIncome(settings) / n - autopayCostOnDay(settings.autopays, dateKey));
+  return Math.max(0, baseIncome(settings) / n - autopayCostOnDay(settings.autopays, dateKey));
 };
 
 /**
@@ -43,7 +54,7 @@ export const dayBudget = (settings, dateKey) => roundBudget(rawDayBudget(setting
 /** Average Base / day for a month: (Income − Autopays) ÷ days, rounded down. Used for previews. */
 export const baseDailyBudget = (settings, monthKey) => {
   if (!settings) return 0;
-  const spendable = budgetIncome(settings) - autopayCostInMonth(settings.autopays, monthKey);
+  const spendable = baseIncome(settings) - autopayCostInMonth(settings.autopays, monthKey);
   return roundBudget(Math.max(0, spendable / daysInMonth(monthKey)));
 };
 
@@ -122,7 +133,7 @@ export const todaySummary = (settings, expenses, date = new Date()) => {
 };
 
 /**
- * Money actually saved in a month: the budget-rounding leftover, plus for every finished day
+ * Money actually saved in a month: the budget-rounding leftover, income entries, plus for every finished day
  * (before `today`) that day's Base / day minus what was spent. The savings goal itself is a target and is NOT counted.
  */
 export const savedInMonth = (settings, expenses, monthKey, today) => {
@@ -132,5 +143,6 @@ export const savedInMonth = (settings, expenses, monthKey, today) => {
     .filter((d) => d.key < today)
     .reduce((s, d) => s + d.budget - spentOn(expenses, d.key), 0);
   // budget-rounding leftover (saved when the month starts) + spending round-ups (saved instantly) + day leftovers
-  return roundingSaved(settings, monthKey) + roundUpsInMonth(expenses, monthKey, today) + leftovers;
+  // + income entries (saved the moment they're added)
+  return roundingSaved(settings, monthKey) + roundUpsInMonth(expenses, monthKey, today) + leftovers + extraIncomeSaved(settings, today);
 };

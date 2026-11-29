@@ -6,11 +6,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../hooks/useProfile';
 import Avatar from '../common/Avatar';
 import { ThemeButton } from '../common/ThemeToggle';
+import { useData } from '../../context/DataContext';
 
 /** Bottom tab bar on phones, fixed left sidebar on tablets and desktops. */
 export default function Sidebar({ onVoice }) {
   const { logout } = useAuth();
   const { fullName, email } = useProfile();
+  const { setTourPending } = useData();
   return (
     <nav className="sidebar" aria-label="Main">
       <div className="sidebar-brand">
@@ -29,6 +31,11 @@ export default function Sidebar({ onVoice }) {
             <span>{i.label}</span>
           </NavLink>
         ))}
+        {/* Tablets/desktops only: on phones it's in the ☰ menu */}
+        <button type="button" className="nav-item desktop-nav tour-link" onClick={() => setTourPending(true)}>
+          <span className="nav-icon"><Icon name="sparkles" size={20} /></span>
+          <span>Guided Tour</span>
+        </button>
       </div>
 
       <div className="sidebar-foot">

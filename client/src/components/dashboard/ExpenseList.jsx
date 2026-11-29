@@ -1,4 +1,4 @@
-import Icon from '../common/Icon';
+import KebabMenu from '../common/KebabMenu';
 import CategoryIcon from '../common/CategoryIcon';
 import PaymentIcon from '../common/PaymentIcon';
 import { formatINR, capitalizeFirst as capitalize } from '../../utils/format';
@@ -30,8 +30,14 @@ export default function ExpenseList({ items, onEdit, onDelete }) {
             <span className={`amount ${income ? 'income' : 'out'}`}>{income ? '+' : '−'}{formatINR(e.amount)}</span>
             {(onEdit || onDelete) && (
               <div className="item-actions">
-                {onEdit && <button className="icon-btn sm" onClick={() => onEdit(e)} aria-label={`Edit ${e.merchant || e.category}`}><Icon name="edit" size={16} /></button>}
-                {onDelete && <button className="icon-btn sm danger" onClick={() => onDelete(e)} aria-label={`Delete ${e.merchant || e.category}`}><Icon name="trash" size={16} /></button>}
+                <KebabMenu
+                  plain
+                  label={`Options for ${e.merchant || e.category}`}
+                  items={[
+                    ...(onEdit ? [{ label: 'Edit', icon: 'edit', onClick: () => onEdit(e) }] : []),
+                    ...(onDelete ? [{ label: 'Delete', icon: 'trash', danger: true, onClick: () => onDelete(e) }] : []),
+                  ]}
+                />
               </div>
             )}
           </li>

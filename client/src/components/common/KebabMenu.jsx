@@ -4,8 +4,9 @@ import Icon from './Icon';
 /**
  * ⋮ button with a small dropdown.
  * items: [{ label, icon, onClick, danger }]
+ * `plain`: a quiet grey button for lists on the page background (default is white-on-colour for cards).
  */
-export default function KebabMenu({ items, label = 'More options' }) {
+export default function KebabMenu({ items, label = 'More options', plain = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -24,7 +25,7 @@ export default function KebabMenu({ items, label = 'More options' }) {
   }, [open]);
 
   return (
-    <div className={`kebab${open ? ' open' : ''}`} ref={ref}>
+    <div className={`kebab${plain ? ' plain' : ''}${open ? ' open' : ''}`} ref={ref}>
       <button type="button" className="kebab-btn" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}>
         <Icon name="more" size={18} stroke={3} />
       </button>

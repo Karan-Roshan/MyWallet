@@ -1,3 +1,4 @@
+import { faChartPie } from '@fortawesome/free-solid-svg-icons';
 import { useMemo } from 'react';
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid,
@@ -62,7 +63,7 @@ export default function Analysis() {
     return (
       <div className="page">
         <div className="page-header"><h1>Analysis</h1><MonthSwitcher /></div>
-        <section className="card"><EmptyState icon="📊" title="No spending to analyse yet">Add a few expenses and your charts will appear here.</EmptyState></section>
+        <section className="card"><EmptyState icon={faChartPie} title="No spending to analyse yet">Add a few expenses and your charts will appear here.</EmptyState></section>
       </div>
     );
   }
@@ -75,9 +76,9 @@ export default function Analysis() {
       </div>
 
       <div className="stats-grid three">
-        <StatTile icon="wallet" label="Total spent" value={formatINR(spent)} sub={`${income ? Math.round((spent / income) * 100) : 0}% of income`} tone="var(--orange)" />
+        <StatTile icon="wallet" label="Total spent" value={formatINR(spent)} tone="var(--orange)" />
         <StatTile icon="flame" label="Over-budget days" value={`${overDays} / ${elapsed}`} sub={overDays ? 'days above the daily budget' : 'every day on budget.'} tone="var(--red)" />
-        <StatTile icon="tag" label="Top category" value={byCategory[0].name} sub={formatINR(byCategory[0].value)} tone="var(--purple)" />
+        <StatTile icon="tag" label="Top category" value={byCategory[0].name} sub={`${formatINR(byCategory[0].value)} spent`} tone="var(--purple)" />
       </div>
 
       <div className="an-row an-row-a">
@@ -94,7 +95,7 @@ export default function Analysis() {
             </ResponsiveContainer>
             <div className="chart-center"><div><small>Total</small><strong className="num">{formatINR(spent)}</strong></div></div>
           </div>
-          <ul className="legend">
+          <ul className="legend cat-legend">
             {byCategory.map((c) => (
               <li key={c.name}><i style={{ background: c.color }} />{c.name}<span className="muted small" style={{ marginLeft: 'auto', fontWeight: 600 }}>{Math.round((c.value / spent) * 100)}%</span><span style={{ marginLeft: 12 }}>{formatINR(c.value)}</span></li>
             ))}

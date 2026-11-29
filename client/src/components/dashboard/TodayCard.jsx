@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ProgressRing from './ProgressRing';
 import Icon from '../common/Icon';
 import { formatINR } from '../../utils/format';
@@ -18,6 +18,12 @@ function savingsBreakdown({ thisMonth, earlier, finishedDays, monthKey }) {
 
 export default function TodayCard({ base, spent, left, status, monthBudget, savings, hasBudget, onEdit }) {
   const [showSavings, setShowSavings] = useState(false); // hidden until the user taps it
+  // Shown savings hide again by themselves after 5 seconds.
+  useEffect(() => {
+    if (!showSavings) return undefined;
+    const id = setTimeout(() => setShowSavings(false), 5000);
+    return () => clearTimeout(id);
+  }, [showSavings]);
   const st = hasBudget ? status : 'none';
   const ratio = hasBudget && base > 0 ? spent / base : 0;
   return (
@@ -36,8 +42,7 @@ export default function TodayCard({ base, spent, left, status, monthBudget, savi
               aria-label={showSavings ? 'Hide my savings' : 'Show my savings'}
               title={showSavings ? savingsBreakdown(savings) : 'Tap to show'}
             >
-              <Icon name={showSavings ? 'eyeOff' : 'eye'} size={14} />
-              <span className="savings-label">My savings</span>
+              <span className="savings-label"><Icon name="piggy" size={15} className="savings-piggy" /></span>
               <strong className="num savings-amount">{showSavings ? formatINR(savings.total) : '••••••'}</strong>
             </button>
           )}
@@ -60,7 +65,7 @@ export default function TodayCard({ base, spent, left, status, monthBudget, savi
           )}
         </div>
         <div className="hero-meta">
-          <div><small>Total budget this month</small><strong className="num">{formatINR(monthBudget)}</strong></div>
+          <div><small>Total budget</small><strong className="num">{formatINR(monthBudget)}</strong></div>
           <div><small>Base / day</small><strong className="num">{formatINR(hasBudget ? base : 0)}</strong></div>
           <div>
             <small>Spent today</small>

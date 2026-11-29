@@ -7,6 +7,7 @@ import Icon from '../components/common/Icon';
 import MonthSwitcher from '../components/common/MonthSwitcher';
 import KebabMenu from '../components/common/KebabMenu';
 import CategoryForm from '../components/categories/CategoryForm';
+import Modal from '../components/common/Modal';
 import EditCategoryModal from '../components/categories/EditCategoryModal';
 import { formatINR } from '../utils/format';
 
@@ -14,6 +15,7 @@ export default function Categories() {
   const { categories, monthExpenses, addCategory, deleteCategory, restoreCategory } = useData();
   const toast = useToast();
   const [editing, setEditing] = useState(null);
+  const [adding, setAdding] = useState(false);
   const isDefault = (id) => DEFAULT_CATEGORIES.some((c) => c.id === id);
   const otherName = categories.find((c) => c.id === 'other')?.name || 'Other';
 
@@ -26,6 +28,7 @@ export default function Categories() {
     if (categories.some((c) => c.name.toLowerCase() === values.name.toLowerCase())) return `You already have a category called “${values.name}”.`;
     addCategory(values);
     toast(`Category “${values.name}” added`);
+    setAdding(false);
     return null;
   };
 
@@ -72,14 +75,20 @@ export default function Categories() {
             </article>
           );
         })}
+        <button type="button" className="pay-add add-row" onClick={() => setAdding(true)}>
+          <span className="pay-add-icon"><Icon name="plus" size={22} /></span>
+          <span>
+            <strong>Create a category</strong>
+            <small>Pets, Gym, Rent… with your own icon and colour</small>
+          </span>
+        </button>
       </div>
 
-      <section className="card">
-        <div className="card-head" style={{ marginBottom: 14 }}>
-          <span className="card-title"><span className="icon-badge"><Icon name="plus" size={16} /></span>Create a category</span>
-        </div>
-        <CategoryForm submitLabel="Add category" onSubmit={create} resetAfterSubmit />
-      </section>
+      {adding && (
+        <Modal title="Create a category" onClose={() => setAdding(false)}>
+          <CategoryForm submitLabel="Add category" onSubmit={create} onCancel={() => setAdding(false)} />
+        </Modal>
+      )}
 
       {editing && <EditCategoryModal category={editing} onClose={() => setEditing(null)} />}
     </div>

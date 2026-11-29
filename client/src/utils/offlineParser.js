@@ -1,5 +1,6 @@
 import { MERCHANT_KEYWORDS } from '../constants/merchants';
-import { addDays, todayKey } from './date';
+import { todayKey, nowTime } from './date';
+import { extractWhen } from './whenParser';
 
 const PAYMENT_WORDS = { upi: 'UPI', gpay: 'UPI', 'google pay': 'UPI', phonepe: 'UPI', paytm: 'UPI', cash: 'Cash', card: 'Card', credit: 'Card', debit: 'Card', 'net banking': 'Net Banking', netbanking: 'Net Banking', wallet: 'Wallet' };
 
@@ -66,12 +67,13 @@ function splitByAmounts(chunk) {
 /**
  * Fallback parser used when the AI backend is unavailable.
  * Handles "coffee 250", "Spent ₹250 on coffee and ₹600 on Blinkit, paid by UPI",
- * "I spent 1,200 on Swiggy", "two hundred fifty on coffee" and simple Hinglish like "Kal Swiggy pe 500".
+ * "I spent 1,200 on Swiggy", "two hundred fifty on coffee", simple Hinglish like "Kal Swiggy pe 500",
+ * and dates/times like "yesterday at 3 pm", "on 25th November", "shaam 7 baje".
  */
 export function parseOffline(text) {
-  const t = normalise(text || '');
-  let date = todayKey();
-  if (/\b(yesterday|kal)\b/.test(t)) date = addDays(date, -1);
+  // When it happened: said in the note ("yesterday at 3 pm", "25 Nov"), otherwise today and now.
+  // Those words are taken out first, so "at 3 pm" isn't read as a ₹3 expense.
+  const { date, time, rest: t } = extractWhen(normalise(text || ''), todayKey(), nowTime());
 
   let paymentMode = 'UPI';
   for (const [word, mode] of Object.entries(PAYMENT_WORDS)) {
@@ -98,6 +100,7 @@ export function parseOffline(text) {
       merchant: match?.merchant || (word ? word[0].toUpperCase() + word.slice(1) : 'Expense'),
       payment_mode: paymentMode,
       date,
+      time,
     });
   }
   return results;

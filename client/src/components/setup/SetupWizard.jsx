@@ -1,40 +1,38 @@
 import { useState } from 'react';
 import WalletIcon from '../common/WalletIcon';
 import Icon from '../common/Icon';
-import AutopayEditor from './AutopayEditor';
 import { useData } from '../../context/DataContext';
 import { RoundingNote } from '../dashboard/BudgetModal';
 import { cleanPhone, isValidPhone } from '../../utils/validate';
 import { capitalizeFirst } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
-import { baseDailyBudget, sumAutopays } from '../../utils/budget';
+import { baseDailyBudget } from '../../utils/budget';
 import { formatINR } from '../../utils/format';
 import { toMonthKey, monthLabel } from '../../utils/date';
 
 const STEPS = [
   { label: 'Budget', icon: 'wallet', title: 'Your monthly budget', text: 'How much money do you have this month? Your salary or a budget you set.' },
-  { label: 'Autopays', icon: 'repeat', title: 'Bills already scheduled', text: 'Rent, EMI, Netflix, SIP… money that leaves automatically this month.' },
   { label: 'Savings', icon: 'piggy', title: 'Your savings goal', text: 'How much do you want to keep aside this month?' },
 ];
 
-/** First-time setup: budget → autopays → savings goal. */
+/** First-time setup: budget → savings goal. Autopays are added later on the Autopays page. */
 export default function SetupWizard() {
-  const { saveMonthSettings, completeSetup, updateProfile, addAutopay, data } = useData();
+  const { saveMonthSettings, completeSetup, updateProfile, data } = useData();
   const [phone, setPhone] = useState(data.profile?.phone || '');
   const [phoneErr, setPhoneErr] = useState(null);
   const { user } = useAuth();
   const [step, setStep] = useState(0);
-  const [name, setName] = useState(data.profile?.name || user?.name || '');
+  // Email sign-ups have no name yet (it defaults to the part before @), so the field starts empty for them.
+  const signupName = user?.name && user.name !== user.email?.split('@')[0] ? user.name : '';
+  const [name, setName] = useState(data.profile?.name || signupName);
   const [income, setIncome] = useState('');
-  const [autopays, setAutopays] = useState([]);
   const [savingsGoal, setSavingsGoal] = useState('');
   const month = toMonthKey();
   const s = STEPS[step];
 
-  const preview = baseDailyBudget({ income, autopays, savingsGoal }, month);
+  const preview = baseDailyBudget({ income, autopays: [], savingsGoal }, month);
   const finish = () => {
     saveMonthSettings(month, { income: Number(income), savingsGoal: Number(savingsGoal || 0) });
-    autopays.forEach((a) => addAutopay(a));
     updateProfile({ ...(name.trim() && { name: capitalizeFirst(name) }), phone: cleanPhone(phone), email: data.profile?.email || user?.email });
     completeSetup();
   };
@@ -86,24 +84,13 @@ export default function SetupWizard() {
                   <span>₹</span>
                   <input type="number" min="1" required value={income} onChange={(e) => setIncome(e.target.value)} placeholder="1,00,000" aria-label="Monthly income" />
                 </div>
-                {Number(income) > 0 && <RoundingNote amount={income} monthKey={month} autopays={autopays} />}
+                {Number(income) > 0 && <RoundingNote amount={income} monthKey={month} autopays={[]} />}
                 <span className="field-hint">For {monthLabel(month)}. This sets your daily spending limit.</span>
                 <button className="btn btn-primary btn-lg btn-block" type="submit">Next <Icon name="arrowRight" size={18} /></button>
               </form>
             )}
 
             {step === 1 && (
-              <div className="form">
-                <AutopayEditor autopays={autopays} onChange={setAutopays} />
-                <div className="highlight"><span className="muted small">Autopays this month</span><strong className="num">{formatINR(sumAutopays(autopays, month))}</strong></div>
-                <div className="row">
-                  <button className="btn btn-secondary" onClick={() => setStep(0)}><Icon name="arrowLeft" size={16} /> Back</button>
-                  <button className="btn btn-primary" onClick={() => setStep(2)}>{autopays.length ? 'Continue' : 'Skip for now'} <Icon name="arrowRight" size={16} /></button>
-                </div>
-              </div>
-            )}
-
-            {step === 2 && (
               <form className="form" onSubmit={(e) => { e.preventDefault(); finish(); }}>
                 <div className="money-input big">
                   <span>₹</span>
@@ -116,7 +103,7 @@ export default function SetupWizard() {
                   </div>
                 </div>
                 <div className="row">
-                  <button type="button" className="btn btn-secondary" onClick={() => setStep(1)}><Icon name="arrowLeft" size={16} /> Back</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => setStep(0)}><Icon name="arrowLeft" size={16} /> Back</button>
                   <button className="btn btn-primary" type="submit">Start tracking <Icon name="check" size={16} /></button>
                 </div>
               </form>

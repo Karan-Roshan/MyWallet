@@ -42,7 +42,7 @@ export default function AddPaymentMethodModal({ onClose, method }) {
 
   return (
     <Modal title={editing ? 'Edit Payment Method' : 'Add a Payment Method'} onClose={onClose}>
-      <form className="form" onSubmit={save} noValidate>
+      <form className="form hscroll-form" onSubmit={save} noValidate>
         <article className="pay-card preview" style={{ '--c': color }} aria-hidden="true">
           <div className="pay-top"><span className="pay-icon"><PaymentIcon type={type} /></span></div>
           <div className="pay-name"><strong>{full}</strong><small>{type}</small></div>

@@ -1,3 +1,4 @@
+import { faCalendarDay } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../context/DataContext';
 import MonthSwitcher from '../components/common/MonthSwitcher';
@@ -6,7 +7,7 @@ import Icon from '../components/common/Icon';
 import EmptyState from '../components/common/EmptyState';
 import ExpenseList from '../components/dashboard/ExpenseList';
 import BudgetModal from '../components/dashboard/BudgetModal';
-import { dayBudget, sumAutopays, spentOn, budgetIncome } from '../utils/budget';
+import { dayBudget, spentOn } from '../utils/budget';
 import { chargeDateInMonth } from '../utils/autopays';
 import { daysInMonth, monthLabel, toMonthKey, todayKey, dayLabel, byTimeDesc } from '../utils/date';
 import { formatINR, formatINRShort } from '../utils/format';
@@ -62,9 +63,6 @@ export default function Calendar() {
     };
   }, [selected]);
 
-  const income = hasBudget ? budgetIncome(settings) : 0;
-  const autopayTotal = hasBudget ? sumAutopays(settings.autopays, month) : 0;
-  const spendable = Math.max(income - autopayTotal, 0); // savings goal is a target, not subtracted
   // Budget can differ by day (an autopay added mid-month lowers the days from then on).
   const spends = useMemo(() => monthExpenses.filter((e) => e.type !== 'income'), [monthExpenses]);
   const monthSpent = spends.reduce((s, e) => s + e.amount, 0);
@@ -118,9 +116,7 @@ export default function Calendar() {
         </div>
       )}
 
-      <div className="stats-grid">
-        <StatTile icon="calendar" label="Days in month" value={`${nDays} days`} sub={monthLabel(month)} tone="var(--blue)" />
-        <StatTile icon="wallet" label="Spendable this month" value={formatINR(spendable)} sub={hasBudget ? null : 'Not allocated'} tone="var(--purple)" />
+      <div className="stats-grid two">
         <StatTile icon="target" label={month === toMonthKey() ? 'Budget today' : 'Budget per day'} value={formatINR(perDay)} sub={budgetChanges ? 'changes during the month' : null} tone="var(--green)" />
         <StatTile icon="flame" label="Spent this month" value={formatINR(monthSpent)} sub={hasBudget ? `${overDays} day${overDays === 1 ? '' : 's'} over budget` : `${spends.length} expenses`} tone="var(--orange)" />
       </div>
@@ -183,7 +179,7 @@ export default function Calendar() {
               {sel.autopays.map((a) => <span key={a.id} className="pill pill-later"><Icon name="repeat" size={12} />&nbsp;{a.name} · {formatINR(a.amount)}</span>)}
             </div>
           )}
-          {selExpenses.length ? <ExpenseList items={selExpenses} /> : <EmptyState icon="🗓️" title="No expenses on this day" />}
+          {selExpenses.length ? <ExpenseList items={selExpenses} /> : <EmptyState icon={faCalendarDay} title="No expenses on this day" />}
         </section>
       ) : (
         <section className="card day-hint">

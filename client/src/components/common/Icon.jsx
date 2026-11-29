@@ -1,3 +1,5 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPiggyBank } from '@fortawesome/free-solid-svg-icons';
 // Lightweight line icons (24×24, stroke-based).
 const PATHS = {
   home: ['M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
@@ -31,7 +33,6 @@ const PATHS = {
   search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'm21 21-4.3-4.3'],
   download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
   repeat: ['M17 1l4 4-4 4', 'M3 11V9a4 4 0 0 1 4-4h14', 'M7 23l-4-4 4-4', 'M21 13v2a4 4 0 0 1-4 4H3'],
-  piggy: ['M19 9c1 0 2 1 2 2v2h-2c-.5 1.5-1.5 2.6-3 3.3V19h-3v-2h-3v2H7v-2.8C5.2 15 4 13.2 4 11a6 6 0 0 1 6-6h4c1.9 0 3.6.9 4.7 2.3', 'M16 11h.01', 'M2 9.5c0 1 .5 1.5 1.5 1.5'],
   alert: ['M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 'M12 9v4', 'M12 17h.01'],
   info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 16v-4', 'M12 8h.01'],
   shield: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', 'm9 12 2 2 4-4'],
@@ -47,7 +48,11 @@ const PATHS = {
   bell: ['M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10.3 21a1.9 1.9 0 0 0 3.4 0'],
 };
 
+/** Icons drawn solid with Font Awesome instead of outlined paths. */
+const SOLID = { piggy: faPiggyBank };
+
 export default function Icon({ name, size = 20, stroke = 2, className }) {
+  if (SOLID[name]) return <FontAwesomeIcon icon={SOLID[name]} className={className} style={{ width: size, height: size }} aria-hidden="true" />;
   return (
     <svg
       width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons';
 import { useData } from '../context/DataContext';
 import { useToast } from '../context/ToastContext';
 import AutopayEditor from '../components/setup/AutopayEditor';
@@ -6,6 +8,8 @@ import MonthSwitcher from '../components/common/MonthSwitcher';
 import StatTile from '../components/common/StatTile';
 import EmptyState from '../components/common/EmptyState';
 import Icon from '../components/common/Icon';
+import KebabMenu from '../components/common/KebabMenu';
+import Modal from '../components/common/Modal';
 import { baseDailyBudget, dayBudget } from '../utils/budget';
 import { activeUntil, chargeDateInMonth, chargedInMonth, cycleFor } from '../utils/autopays';
 import { toMonthKey, todayKey, dayLabel } from '../utils/date';
@@ -26,6 +30,7 @@ function statusOf(chargeOn, today) {
 export default function Autopays() {
   const { month, settings, monthAutopays, addAutopay, stopAutopay, restoreAutopay } = useData();
   const toast = useToast();
+  const [adding, setAdding] = useState(false);
   const isCurrent = month === toMonthKey();
   const today = todayKey();
 
@@ -48,6 +53,7 @@ export default function Autopays() {
     const added = list[list.length - 1];
     if (!added) return;
     addAutopay(added);
+    setAdding(false);
     const c = cycleFor(added, added.startDate);
     toast(`${added.name} added · ${formatINR(added.amount / c.length)}/day from ${shortDate(c.start)} to ${shortDate(c.end)}${added.endDate ? '' : ', every month'}`, { duration: 6000 });
   };
@@ -108,7 +114,7 @@ export default function Autopays() {
                   <AutopayIconTile autopay={a} />
                   <div className="ap-info">
                     <strong>{a.name}</strong>
-                    <small>{a.category} · monthly</small>
+                    <small>{a.category} · Monthly</small>
                   </div>
                   <div className="ap-perday">
                     {a.cycle && (
@@ -132,30 +138,35 @@ export default function Autopays() {
                   </div>
                   <span className={`pill pill-${a.status.tone} ap-status`}>{a.status.label}</span>
                   <span className="amount num ap-amount">{formatINR(a.amount)}</span>
-                  {stopped ? (
-                    <button className="icon-btn sm" onClick={() => restoreAutopay((({ chargeOn, cycle, until, status, deletedOn, ...rest }) => rest)(a))} aria-label={`Resume ${a.name}`} title="Resume (undo delete)">
-                      <Icon name="repeat" size={16} />
-                    </button>
-                  ) : (
-                    <button className="icon-btn sm danger" onClick={() => onDelete(a)} aria-label={`Delete ${a.name}`} title="Delete">
-                      <Icon name="trash" size={16} />
-                    </button>
-                  )}
+                  <KebabMenu
+                    plain
+                    label={`Options for ${a.name}`}
+                    items={[stopped
+                      ? { label: 'Resume', icon: 'repeat', title: 'Undo delete', onClick: () => restoreAutopay((({ chargeOn, cycle, until, status, deletedOn, ...rest }) => rest)(a)) }
+                      : { label: 'Delete', icon: 'trash', danger: true, onClick: () => onDelete(a) }]}
+                  />
                 </li>
               );
             })}
           </ul>
         ) : (
-          <EmptyState icon="🔁" title="No autopays this month">Add rent, EMIs, subscriptions or SIPs so your daily budget only counts money you can really spend.</EmptyState>
+          <EmptyState icon={faArrowsRotate} title="No autopays this month">Add rent, EMIs, subscriptions or SIPs so your daily budget only counts money you can really spend.</EmptyState>
         )}
       </section>
 
-      <section className="card">
-        <div className="card-head">
-          <span className="card-title"><span className="icon-badge"><Icon name="plus" size={16} /></span>Add an Autopay</span>
-        </div>
-        <AutopayEditor autopays={[]} onChange={onAdd} showList={false} />
-      </section>
+      <button type="button" className="pay-add add-row" onClick={() => setAdding(true)}>
+        <span className="pay-add-icon"><Icon name="plus" size={22} /></span>
+        <span>
+          <strong>Add an Autopay</strong>
+          <small>Rent, EMI, subscriptions, SIPs or bills</small>
+        </span>
+      </button>
+
+      {adding && (
+        <Modal title="Add an Autopay" onClose={() => setAdding(false)}>
+          <AutopayEditor autopays={[]} onChange={onAdd} showList={false} />
+        </Modal>
+      )}
     </div>
   );
 }

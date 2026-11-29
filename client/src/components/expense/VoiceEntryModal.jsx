@@ -7,9 +7,9 @@ import { parseExpenses } from '../../services/expenseParser';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
 import { formatINR } from '../../utils/format';
-import { dayLabel } from '../../utils/date';
+import { todayKey } from '../../utils/date';
 
-const EXAMPLES = ['Spent 250 on coffee and 600 on Blinkit', 'Kal Swiggy pe 500 ka khana', 'Uber 320 by card'];
+const EXAMPLES = ['Spent 250 on coffee and 600 on Blinkit', 'Kal shaam 7 baje Swiggy pe 500', 'Uber 320 yesterday at 9 am by card'];
 
 /** Speak (or type) → AI parses into JSON → confirmation card → save. */
 export default function VoiceEntryModal({ onClose }) {
@@ -110,7 +110,11 @@ export default function VoiceEntryModal({ onClose }) {
                 <select value={e.category} onChange={(ev) => edit(i, 'category', ev.target.value)} aria-label="Category">
                   {categories.map((c) => <option key={c.id}>{c.name}</option>)}
                 </select>
-                <span className="meta">{dayLabel(e.date)} · {e.payment_mode}</span>
+                <div className="confirm-when">
+                  <input type="date" value={e.date} max={todayKey()} onChange={(ev) => ev.target.value && edit(i, 'date', ev.target.value)} aria-label="Date" />
+                  <input type="time" value={e.time || ''} onChange={(ev) => ev.target.value && edit(i, 'time', ev.target.value)} aria-label="Time" />
+                </div>
+                <span className="meta">{e.payment_mode}</span>
               </div>
               <button className="icon-btn sm danger" onClick={() => remove(i)} aria-label="Remove"><Icon name="trash" size={16} /></button>
             </div>

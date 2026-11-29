@@ -143,13 +143,18 @@ export function DataProvider({ children }) {
   }, [ready]);
 
   /**
-   * Settings saved for exactly this month (no roll-over), with that month's autopays attached.
+   * Settings saved for exactly this month (no roll-over), with that month's autopays and income entries attached.
    * null when no budget was allocated.
    */
   const settingsFor = useCallback((monthKey) => {
     const m = data.months[monthKey];
-    return m ? { ...m, autopays: autopaysFor(monthKey) } : null;
-  }, [data.months, autopaysFor]);
+    if (!m) return null;
+    // Income entries added this month raise the budget from their date to the month's end (see utils/budget.js).
+    const extraIncome = data.expenses
+      .filter((e) => e.type === 'income' && e.date?.startsWith(monthKey))
+      .map((e) => ({ date: e.date, amount: Number(e.amount) || 0 }));
+    return { ...m, autopays: autopaysFor(monthKey), extraIncome };
+  }, [data.months, data.expenses, autopaysFor]);
 
   /** The latest month before monthKey that has settings — used to offer "copy autopays". */
   const previousSettingsFor = useCallback((monthKey) => {
@@ -191,7 +196,9 @@ export function DataProvider({ children }) {
     // resetAt makes this reset win when syncing with another device's older copy.
     // setupDone stays true: after a reset you stay logged in and land on the (empty) Report page.
     resetAll: () => { setData({ ...emptyUserData(), setupDone: true, resetAt: Date.now() }); setMonth(toMonthKey()); },
-    completeSetup: () => update((d) => ({ ...d, setupDone: true })),
+    // A new user gets the app tour right after setup; Profile → "Take the tour" shows it again.
+    completeSetup: () => update((d) => ({ ...d, setupDone: true, tourPending: true })),
+    setTourPending: (on) => update((d) => ({ ...d, tourPending: on })),
     addExpenses: (items) => update((d) => {
       d.expenses.push(...items.map((e) => withRoundUp({ id: uid(), type: 'expense', createdAt: Date.now(), time: nowTime(), ...e, ...tidyText(e), amount: Number(e.amount) })));
       return d;

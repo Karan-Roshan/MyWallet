@@ -80,7 +80,7 @@ export default function AutopayEditor({ autopays, onChange, showList = true }) {
           ))}
         </ul>
       )}
-      <form className="form" onSubmit={add}>
+      <form className="form hscroll-form" onSubmit={add}>
         <div className="field">
           <span className="field-label">Quick add</span>
           <div className="chips">

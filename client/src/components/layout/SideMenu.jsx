@@ -6,11 +6,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../hooks/useProfile';
 import Avatar from '../common/Avatar';
 import { NAV_ITEMS } from '../../constants/nav';
+import { useData } from '../../context/DataContext';
 
 /** Slide-in menu for phones (opened from ☰). */
 export default function SideMenu({ open, onClose }) {
   const { logout } = useAuth();
   const { fullName, email } = useProfile();
+  const { setTourPending } = useData();
   if (!open) return null;
   return (
     <div className="drawer-backdrop" onClick={onClose}>
@@ -29,11 +31,14 @@ export default function SideMenu({ open, onClose }) {
           <div><strong>{fullName}</strong><small>{email}</small></div>
         </div>
         <nav onClick={onClose}>
-          {NAV_ITEMS.map((i) => (
+          {NAV_ITEMS.filter((i) => i.inMenu !== false).map((i) => (
             <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => `drawer-link${isActive ? ' active' : ''}`}>
               <Icon name={i.icon} /> {i.label}
             </NavLink>
           ))}
+          <button type="button" className="drawer-link tour-link" onClick={() => setTourPending(true)}>
+            <Icon name="sparkles" /> Guided Tour
+          </button>
         </nav>
         <div className="drawer-foot">
           <span className="eyebrow">Appearance</span>

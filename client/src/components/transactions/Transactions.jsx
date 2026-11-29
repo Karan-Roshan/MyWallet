@@ -1,3 +1,4 @@
+import { faBook } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
@@ -43,13 +44,13 @@ export default function Transactions() {
         <span className="card-title"><span className="icon-badge"><Icon name="records" size={16} /></span>Transactions</span>
         <div className="page-actions">
           <button className="btn btn-secondary btn-sm" onClick={exportCsv} disabled={!monthExpenses.length}><Icon name="download" size={16} /> Export</button>
-          <button className="btn btn-primary btn-sm" onClick={() => setEditing({})}><Icon name="plus" size={16} /> Add entry</button>
+          <button className="btn btn-primary btn-sm tx-add" onClick={() => setEditing({})}><Icon name="plus" size={16} /> Add entry</button>
         </div>
       </div>
 
 
       {!days.length && (
-        <EmptyState icon="📒" title={`No transactions in ${monthLabel(month)}`}>Tap Speak or Add to record your first expense.</EmptyState>
+        <EmptyState icon={faBook} title={`No transactions in ${monthLabel(month)}`}>Tap Speak or Add to record your first expense.</EmptyState>
       )}
 
       <div className="tx-days">
