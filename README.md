@@ -1,138 +1,552 @@
+<div align="center">
+
 # MyWallet
 
-MyWallet turns your monthly budget into a daily spending limit and shows, live, how much of today's money is left. Speak your expenses ("Spent 250 on coffee and 600 on Blinkit") and the AI records them.
+**Know exactly what you can spend today.**
+
+MyWallet turns your monthly income into one simple daily spending limit, lets you record expenses just by speaking, and saves money for you automatically.
+
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
+![Claude](https://img.shields.io/badge/AI-Claude-D97757)
+![Render](https://img.shields.io/badge/Hosted%20on-Render-46E3B7?logo=render&logoColor=white)
+
+<img src="docs/screenshots/report.png" alt="MyWallet Report page" width="900">
+
+</div>
+
+---
+
+## Contents
+
+1. [The problem](#the-problem)
+2. [The solution](#the-solution)
+3. [Feature walkthrough (with screenshots)](#feature-walkthrough)
+4. [How the money works](#how-the-money-works)
+5. [How voice entry works](#how-voice-entry-works)
+6. [How the guided tour works](#how-the-guided-tour-works)
+7. [Architecture](#architecture)
+8. [API reference](#api-reference)
+9. [Tech stack and tools](#tech-stack-and-tools)
+10. [Project structure](#project-structure)
+11. [Run it locally](#run-it-locally)
+12. [Deploy to Render](#deploy-to-render)
+13. [Security notes and limitations](#security-notes-and-limitations)
+14. [Roadmap](#roadmap)
+
+---
+
+## The problem
+
+Most people know their **monthly** salary, but they spend money **every day**, in small amounts: a coffee here, an Uber there, a quick Blinkit order. The gap between those two creates three common problems:
+
+- **No daily sense of "how much is OK today?"** A monthly budget of ₹60,000 doesn't tell you whether a ₹900 dinner tonight is fine.
+- **Fixed bills hide in the background.** Rent, EMIs, subscriptions and SIPs leave automatically, so the money that *feels* available is more than what really is.
+- **Tracking is tedious.** Typing every small expense into a form is the reason most people give up on budgeting apps within a week.
+- **Saving is left for "whatever is left at the end of the month"**, which is usually nothing.
+
+## The solution
+
+**MyWallet** is a responsive web app (phone, tablet and desktop) that fixes this with four ideas:
+
+| Idea | What MyWallet does |
+|---|---|
+| **One number a day** | Your income, minus what autopays will take, is shared out across the days of the month. The home screen shows one big number: *what you can still spend today*. |
+| **Autopays counted first** | Rent, EMIs, Netflix, SIPs… are added once and repeat every month. Their cost is spread over their billing cycle, so the daily limit only counts money you can really spend. |
+| **Just say it** | Tap the mic and say *"Coffee 250 and Uber 320 yesterday at 9 am by card"*. Speech is turned into text, then into structured expenses (amount, merchant, category, payment method, date and time), which you confirm with one tap. English and Hinglish are supported. |
+| **Savings on autopilot** | Unspent money from each day, round-ups on every expense, rounding on the daily budget and any extra income all flow into savings by themselves. |
+
+Around that core, the app includes a calendar of daily budgets, spending analysis with charts, custom categories and payment methods, multi-device sync, light/dark mode and a guided tour for new users.
+
+---
+
+## Feature walkthrough
+
+### 1. Log in and sign up: passwordless, with a one-time code
+
+<img src="docs/screenshots/login.png" alt="Login page" width="900">
+
+- **Log in** and **Sign up** are two tabs on the same screen. Sign up only asks for an **email address**; name and phone are collected later, in setup.
+- The email is checked as you type, and common typos are caught: `karan@gmial.com` → *“Did you mean gmail.com?”*
+- The app checks whether an account exists, so it can say *“No account found, sign up instead”* or *“An account already exists, log in instead”*.
+- After **Log in with OTP** / **Sign up with OTP**, the server creates a **6-digit code (digits 1–9)** and the page shows it (see [Security notes](#security-notes-and-limitations)). Type it into the six boxes; they auto-advance and accept paste.
+
+| Enter email | Enter the code |
+|---|---|
+| <img src="docs/screenshots/signup-form.png" alt="Sign up form" width="440"> | <img src="docs/screenshots/signup-otp.png" alt="Code shown on screen" width="440"> |
+
+**Behind the scenes:** the code is stored only as a SHA-256 hash, in server memory, for 10 minutes. Users can ask for a new one every 30 seconds and get 5 attempts. A correct code returns a signed **session token** (HMAC-SHA256, valid 30 days) that lets the user read and write only their own data.
+
+### 2. First-time setup (2 steps)
+
+| Step 1 · Budget | Step 2 · Savings |
+|---|---|
+| <img src="docs/screenshots/setup-budget.png" alt="Setup: budget" width="440"> | <img src="docs/screenshots/setup-savings.png" alt="Setup: savings" width="440"> |
+
+1. **Budget:** name, 10-digit Indian mobile number (validated) and monthly income. A live note shows the daily budget the income will give.
+2. **Savings:** a monthly savings goal, with a preview: *“Your daily budget will be ₹2,000”*.
+
+Tapping **Start tracking** opens the app and starts the **guided tour** automatically.
+
+### 3. Guided tour
+
+| Starts automatically after setup | Explains the budget with *your* numbers | Explains how savings grow |
+|---|---|---|
+| <img src="docs/screenshots/tour-auto.png" alt="Tour welcome" width="290"> | <img src="docs/screenshots/tour-budget.png" alt="Tour: budget maths" width="290"> | <img src="docs/screenshots/tour-savings.png" alt="Tour: savings" width="290"> |
+
+An 18-step walkthrough of every page and button. It dims the screen, highlights one part at a time, moves between pages by itself and has **Back / Next / Skip**. It runs once for new users and can be replayed any time from **Menu → Guided Tour** (the sidebar on desktop, the menu button on phones) or from Profile. [How it's built ↓](#how-the-guided-tour-works)
+
+### 4. Report: today's money at a glance
+
+The home page. The month bar (`‹ Oct · November 2026 · Dec ›` plus **Filter** to jump to any month and year) controls every page.
+
+**The Today card** shows:
+- **Left to spend today**: today's budget minus what you've spent today.
+- **Total budget** for the month, **Base / day** and **Spent today**.
+- A **progress ring** with the percentage used. The card turns **green** below 80%, **yellow** from 80%, and **red** once you're over.
+
+**My savings**: tap the piggy-bank button to reveal your total savings; it hides itself again after 5 seconds.
+
+<img src="docs/screenshots/report-savings.png" alt="Savings revealed" width="900">
+
+**Edit budget** (pencil button): change this month's income or savings goal; the daily budget updates instantly.
+
+<img src="docs/screenshots/budget-edit.png" alt="Edit budget dialog" width="900">
+
+### 5. Adding expenses: by voice or by typing
+
+| Speak (or type) naturally | Confirm what was understood |
+|---|---|
+| <img src="docs/screenshots/voice-speak.png" alt="Voice entry" width="440"> | <img src="docs/screenshots/voice-confirm.png" alt="Confirm parsed expenses" width="440"> |
+
+- Two floating buttons at the bottom right: **Speak** (mic) and **Add by typing** (+).
+- Voice supports **English** and **हिंदी / Hinglish** (`Kal shaam 7 baje Swiggy pe 500`).
+- Several expenses in one sentence are split apart. Dates and times you say (*yesterday at 9 am*, *on 25th November*, *subah 9 baje*) are picked up; if you don't say one, today and the current time are used.
+- Everything can be corrected on the confirm screen (amount, name, category, date, time) before saving. [How it works ↓](#how-voice-entry-works)
+
+**Add / edit entry by typing:** Expense or Income, amount, what it was for, category, payment method, date and time. Category and payment chips scroll sideways on small screens.
+
+<img src="docs/screenshots/add-entry.png" alt="Add entry form" width="900">
+
+### 6. Transactions
+
+<img src="docs/screenshots/transactions.png" alt="Transactions with options menu" width="900">
+
+- Every entry of the month, **grouped by day** (Today, Yesterday, Fri 27 Nov…) with each day's total.
+- Each row shows the category icon, name, category, payment method and amount (income in green with `+`).
+- **⋮** on any entry → **Edit** or **Delete**. Deleting shows an **Undo** toast.
+- **Export** downloads the month as a **CSV** spreadsheet.
+
+### 7. Calendar
+
+| Month view | Tap a day for its details |
+|---|---|
+| <img src="docs/screenshots/calendar.png" alt="Calendar" width="440"> | <img src="docs/screenshots/calendar-day.png" alt="Calendar day details" width="440"> |
+
+- Every day shows its **Budget**, what's left (**Rest**) and what was **Spent**. Days are **green** (within budget) or **red** (over); today is marked with a purple badge, and a repeat icon marks autopay days.
+- Tap a day to see its budget/spent/left summary and the day's expenses.
+- Stats on top: **Budget today** and **Spent this month** (with the number of days over budget).
+- On phones and tablets the calendar swipes sideways and opens on today.
+
+### 8. Autopays
+
+| Your autopays this month | Add an autopay |
+|---|---|
+| <img src="docs/screenshots/autopays.png" alt="Autopays" width="440"> | <img src="docs/screenshots/autopay-add.png" alt="Add autopay dialog" width="440"> |
+
+- Stats: **Total this month**, **Already paid**, **Next due** and **Daily budget after autopays**.
+- Each autopay shows its charge date, category (`Bills · Monthly`), status (*Paid*, *Due today*, *Tomorrow*, *In 5 days*), how much it costs per day and its end date.
+- **Add an Autopay** opens a dialog with **Quick add** presets (Rent, EMI, Netflix, SIP, Electricity), amount, start date, category, an optional end date (or *No end date*), an icon (with a search across thousands of free icons) and a colour.
+- **⋮ → Delete** stops an autopay: it still counts until its current cycle ends, then disappears. **Resume** undoes it.
+
+### 9. Analysis
+
+| Category breakdown and daily chart | Month at a glance and budget calendar |
+|---|---|
+| <img src="docs/screenshots/analysis.png" alt="Analysis" width="440"> | <img src="docs/screenshots/analysis-2.png" alt="Analysis, continued" width="440"> |
+
+- Stats: **Total spent**, **Over-budget days** and **Top category** (with its amount).
+- **By category**: a donut chart with the total in the middle and a scrollable list of categories with % and ₹.
+- **Daily spending vs budget**: green bars for days within budget, red for days over, and a dashed line for each day's budget.
+- **Month at a glance**: how much of the income autopays and spending have used, what's **remaining** this month, the **savings goal** and how much is **saved so far** (with %).
+
+### 10. Categories and Payment Methods
+
+| Categories | Create a category |
+|---|---|
+| <img src="docs/screenshots/categories.png" alt="Categories" width="440"> | <img src="docs/screenshots/category-add.png" alt="Create category" width="440"> |
+
+- **Categories:** 9 built-in categories (Food & Drink, Shopping, Transportation, Bills, Education, Health, Phone, Subscriptions, Other) with this month's amount, count and share. Create your own with any name, icon and colour; **⋮** to edit or delete (its expenses move to *Other*, with Undo).
+- **Payment Methods:** UPI, Cash, Card, Net Banking and Wallet, plus your own (e.g. *HDFC Credit Card*), each with what you spent through it this month.
+
+<img src="docs/screenshots/payment-methods.png" alt="Payment methods" width="900">
+
+### 11. Profile, appearance and menu
+
+<img src="docs/screenshots/profile.png" alt="Profile" width="900">
+
+- Personal details (name, email, phone, profile photo), **Light / Dark** appearance, **Guided Tour**, and **Reset app** (deletes everything and starts fresh, after confirmation).
+
+**Dark mode:**
+
+<img src="docs/screenshots/report-dark.png" alt="Dark mode" width="900">
+
+### 12. Built for phones
+
+<p align="center">
+  <img src="docs/screenshots/phone-report.png" alt="Phone: Report" width="200">
+  <img src="docs/screenshots/phone-menu.png" alt="Phone: menu" width="200">
+  <img src="docs/screenshots/phone-calendar.png" alt="Phone: Calendar" width="200">
+  <img src="docs/screenshots/phone-analysis.png" alt="Phone: Analysis" width="200">
+</p>
+
+- A **bottom bar** with Report, Calendar, Autopays and Analysis; the **menu button** (top left) holds Categories, Payment Methods, Profile, Guided Tour, appearance and Log out.
+- Phone-specific layouts: compact savings button, wider calendar boxes that swipe sideways, a 2-per-row legend, sideways-scrolling chips in forms, and no clock on the greeting.
+
+### 13. Works across devices
+
+Data is saved to MongoDB about 0.6 s after each change and kept in the browser as a backup. When the app comes back into view (and every minute), it checks for changes from other devices. If two devices edited at the same time, the copies are **merged** (nothing is lost; deletions are respected) instead of one overwriting the other.
+
+---
+
+## How the money works
+
+All of this lives in [`client/src/utils/budget.js`](client/src/utils/budget.js) and [`client/src/utils/autopays.js`](client/src/utils/autopays.js).
+
+### The daily budget (Base / day)
 
 ```
-Daily budget = (Income − Autopays − Savings goal) ÷ Days in month
-(₹1,00,000 − ₹25,000 − ₹20,000) ÷ 30 = ₹1,833 per day
+Base / day = (Monthly income − what autopays cost that day) ÷ days in the month, rounded DOWN
 ```
+
+Example from the screenshots (November 2026, 30 days):
+
+| | |
+|---|---:|
+| Monthly income | ₹65,000 |
+| − Autopays this month | ₹30,285 |
+| = Money to spend | ₹34,715 |
+| ÷ 30 days | ₹1,157 / day |
+| **Rounded down → Base / day** | **₹1,100** |
+
+- **Autopays are spread over their cycle.** A ₹15,000 rent with a 30-day cycle costs ₹500 on each day of that cycle. An autopay added mid-month only lowers the days from then on, and stops costing anything once it ends, so the daily budget can change during the month.
+- **Rounding to a tidy amount:** steps of ₹10 (under ₹1,000/day), ₹100 (under ₹10,000), ₹500 (under ₹1,00,000), else ₹1,000. The part cut off goes to savings.
+- **The savings goal is a target**, not a deduction: it's shown as progress, but it doesn't lower the daily budget.
+- **Today's card:** *left to spend today* = Base / day − spent today.
+
+### Savings: four automatic sources
+
+| Source | When it's saved | Example |
+|---|---|---|
+| **Unspent money each day** | When the day ends | Budget ₹1,100, spent ₹800 → ₹300 saved (overspending subtracts) |
+| **Round-ups** | Instantly | Pay ₹247 → ₹250 is counted → ₹3 saved |
+| **Budget rounding** | When the month starts | ₹1,157/day → ₹1,100/day → ₹57/day saved |
+| **Income you add** | On its date | A ₹5,000 bonus goes straight to savings (and raises the month's total budget) |
+
+**My savings** = the sum of all four across every month with a budget, up to today.
+
+---
+
+## How voice entry works
+
+```mermaid
+flowchart LR
+  A[You speak] --> B["Web Speech API<br/>(browser, en-IN / hi-IN)"]
+  B -->|live transcript| C[Text box]
+  C --> D{"POST /api/parse-expenses"}
+  D -->|"ANTHROPIC_API_KEY set"| E["Claude (Anthropic API)<br/>structured JSON output"]
+  D -->|"no key / AI down"| F["Built-in offline parser<br/>(rules + keywords)"]
+  E --> G[Confirm screen]
+  F --> G
+  G -->|Save| H[(Your data)]
+```
+
+1. **Speech → text:** the browser's **Web Speech API** (`SpeechRecognition`, via the `useSpeechRecognition` hook) listens in `en-IN` or `hi-IN`, keeps listening through short pauses, and updates the transcript live. Works in Chrome and Edge. Clear error messages cover a blocked microphone, no microphone, Brave (which blocks it) and being offline. You can also just type.
+2. **Text → expenses, with AI:** the server sends the text, today's date and the current time to **Claude** using the official `@anthropic-ai/sdk`, with **structured outputs** (a JSON schema). The schema fixes the shape (amount, category from the allowed list, merchant, payment mode, date, 24-hour time), and the instructions cover Indian amounts (`1.5k`), Hinglish (`kal` = yesterday, `parso` = 2 days ago, `shaam 7 baje` = 19:00) and category rules (Swiggy → Food & Drink, Uber → Transportation…).
+3. **Text → expenses, offline fallback:** when no AI key is configured (or the AI is unavailable), [`offlineParser.js`](client/src/utils/offlineParser.js) does it in the browser:
+   - spoken numbers → digits (*two hundred fifty* → 250), `₹1,200`, `1.5k`, `2 lakh`;
+   - **dates and times** are found and removed first by [`whenParser.js`](client/src/utils/whenParser.js) (so *at 3 pm* isn't read as ₹3): *today/aaj, yesterday/kal, parso, 2 days ago, last friday, somvar, 25 November, 25/11, on 20th, 3 pm, 9:30 p.m., 18:45, subah 9 baje, shaam 7 baje*. Dates without a year never land in the future;
+   - the sentence is split into one expense per amount (*“coffee 250 and blinkit 600”*);
+   - **48 merchant keywords** map to a category and a clean name (Swiggy, Zomato, Blinkit, Uber, Netflix, Jio…), and payment words (*UPI, GPay, card, cash, wallet…*) set the payment method.
+4. **Confirm:** you check and edit everything before it's saved. Each saved expense keeps the real amount paid and the rounded-up amount (for round-up savings).
+
+---
+
+## How the guided tour works
+
+Built from scratch in [`client/src/components/tour/AppTour.jsx`](client/src/components/tour/AppTour.jsx), with no tour library.
+
+- **Steps are data:** each step has a route, a list of CSS selectors to highlight (the first visible one wins, so the same step works on phone, tablet and desktop), an icon, a title and text. Two steps render live content: the budget breakdown (computed from the user's real budget and autopays) and the four ways of saving.
+- **Spotlight:** one fixed element sits over the highlighted part, and its huge `box-shadow` dims everything else. Moving it between steps animates `top/left/width/height` with CSS transitions, so it glides instead of jumping.
+- **Smooth step changes:** on Next, the card fades out (still showing the old text), the tour navigates with React Router if needed, scrolls the target into view, and follows it every animation frame (`requestAnimationFrame`). Once the target hasn't moved for a few frames, the card fades back in, already measured (`ResizeObserver`) and positioned below or above the highlight, lined up with it and kept on screen.
+- **Persistence:** a `tourPending` flag in the user's data starts the tour after setup and is cleared on Skip/Finish, so it shows once per account, on any device. **Guided Tour** in the menu sets it again.
+- **Keyboard and accessibility:** → / Enter = next, ← = back, Esc = skip; `role="dialog"`, focus moves to the card, and motion is reduced for users who prefer it.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Browser["Browser: React 18 + Vite single-page app"]
+    UI["Pages: Report, Calendar, Autopays,<br/>Analysis, Categories, Payments, Profile"]
+    Ctx["DataContext (app state, budget maths)"]
+    Store["storage.js<br/>(save after 0.6 s, merge on conflict,<br/>browser backup)"]
+    Speech["Web Speech API"]
+    UI --- Ctx --- Store
+    UI --- Speech
+  end
+
+  subgraph Render["Render web service: Node.js 22 + Express"]
+    API["/api routes<br/>(OTP, session, data, AI)"]
+    Static["Serves the built website<br/>(client/dist)"]
+  end
+
+  Store -- "HTTPS JSON + Bearer session token" --> API
+  API -- Mongoose --> DB[("MongoDB Atlas<br/>one document per user")]
+  API -- "@anthropic-ai/sdk" --> Claude["Claude API<br/>(optional)"]
+  UI -- "icon search" --> Iconify["Iconify API"]
+```
+
+**One service, one URL.** On Render, `npm run build` builds the React app and installs the server; `npm start` runs one Express server that serves the website and the API under `/api` on the same domain (no CORS issues, one deploy). Locally, Vite runs the website with hot reload and forwards `/api` to the Express server.
+
+**Data model:** one MongoDB document per user, keyed by email:
+
+```js
+{
+  _id: "aarav@example.com",
+  version: 38,                       // +1 on every save (optimistic locking)
+  data: {
+    setupDone: true, tourPending: false,
+    profile:  { name, email, phone, photo },
+    months:   { "2026-11": { income: 65000, savingsGoal: 12000 } },
+    expenses: [{ id, type: "expense" | "income", amount, paid, category, merchant,
+                 payment_mode, date: "2026-11-29", time: "13:05", createdAt }],
+    autopays: [{ id, name, amount, startDate, endDate, date, category, fa, color }],
+    endedAutopays: [], customCategories: [], customPaymentMethods: [],
+    categoryOverrides: {}, paymentOverrides: {}, deletedIds: []
+  }
+}
+```
+
+**Sync and conflicts:** every save sends the `version` it was based on. If another device saved first, the server answers `409` with the newer copy; the client **merges** the two (lists by `id`, objects key by key, deletions respected) and saves again.
+
+---
+
+## API reference
+
+All routes are served by [`functions/src/dev/server.js`](functions/src/dev/server.js) under `/api` (and without the prefix for local development).
+
+| Method | Route | Auth | What it does |
+|---|---|---|---|
+| `GET` | `/api/health` | – | Server status and database state: `{ ok, db }` |
+| `POST` | `/api/account/exists` | – | `{ email }` → `{ exists }`: used to guide Log in vs Sign up |
+| `POST` | `/api/otp/send` | – | `{ email }` → `{ ok, code }`: creates a 6-digit code (10 min, resend after 30 s) |
+| `POST` | `/api/otp/verify` | – | `{ email, code }` → `{ token }`: 30-day signed session (5 attempts max) |
+| `GET` | `/api/data` | Bearer token | Loads the user's data → `{ data, version }` |
+| `PUT` | `/api/data` | Bearer token | `{ data, baseVersion }` → `{ version }`, or `409 CONFLICT` with the newer copy |
+| `POST` | `/api/parse-expenses` | – | `{ text, today, now }` → `{ expenses: [...] }` via Claude (`503` if no AI key) |
+
+**External APIs used**
+
+| API | Used for | Where |
+|---|---|---|
+| **Web Speech API** (built into Chrome/Edge) | Speech → text | [`hooks/useSpeechRecognition.js`](client/src/hooks/useSpeechRecognition.js) |
+| **Anthropic Claude API** | Text → structured expenses (optional) | [`functions/src/ai/parseExpenses.js`](functions/src/ai/parseExpenses.js), [`schema.js`](functions/src/ai/schema.js) |
+| **MongoDB Atlas** | Storing every user's data | [`functions/src/db/mongo.js`](functions/src/db/mongo.js) |
+| **Iconify API** | Searching thousands of free icons (Font Awesome, Material, Tabler, Lucide, Phosphor) for categories and autopays | [`services/iconSearch.js`](client/src/services/iconSearch.js) |
+| **Google Fonts** | *Plus Jakarta Sans* (UI) and *Dancing Script* (logo, greeting) | [`client/index.html`](client/index.html) |
+
+---
+
+## Tech stack and tools
+
+| Tool | Version | Where and why |
+|---|---|---|
+| **React** | 18 | The whole user interface ([`client/src`](client/src)), using hooks and Context for state |
+| **Vite** | 5 | Dev server with hot reload, `/api` proxy, production build ([`vite.config.js`](client/vite.config.js)) |
+| **React Router** | 6 | Pages and navigation ([`App.jsx`](client/src/App.jsx)); also used by the tour to move between pages |
+| **Recharts** | 2 | Donut chart and daily bar/line chart on Analysis ([`pages/Analysis.jsx`](client/src/pages/Analysis.jsx)) |
+| **Font Awesome** (solid) | 6 | Category, payment, autopay, savings and empty-state icons |
+| **Plain CSS** with custom properties | – | One design system ([`styles/global.css`](client/src/styles/global.css)): light/dark themes, responsive phone/tablet/desktop layouts, animations |
+| **Web Speech API** | – | Voice input in English and Hindi/Hinglish |
+| **Node.js** | 22 | Server runtime (Render) |
+| **Express** | 4 | API and serving the built website ([`server.js`](functions/src/dev/server.js)) |
+| **Mongoose** + **MongoDB Atlas** | 8 | User data storage with optimistic versioning ([`mongo.js`](functions/src/db/mongo.js)) |
+| **Node `crypto`** | – | SHA-256 code hashing, secure random codes, HMAC-SHA256 session tokens ([`session.js`](functions/src/auth/session.js)) |
+| **Anthropic SDK** (`@anthropic-ai/sdk`) | 1.x | Claude with structured outputs for reading spoken expenses |
+| **Render** | – | Hosting: one web service for website + API |
+| **Git / GitHub** | – | Version control |
+| **Puppeteer** (dev tooling) | – | Automated browser runs of the guided tour on phone/tablet/desktop sizes and the screenshots in this README |
+| **Claude Code** | – | AI coding assistant used during development |
+
+> The `functions/` folder also contains an earlier **Firebase** version of the backend (`index.js`, Cloud Functions, Firestore rules, scheduled notifications). It isn't used by the Render deployment.
+
+---
 
 ## Project structure
 
 ```
 MyWallet/
-├── client/                      React + Vite web app
+├── package.json                  Render: build (client + server) and start scripts
+├── client/                       React + Vite website
 │   ├── index.html
-│   ├── public/                  static assets (favicon)
+│   ├── vite.config.js            dev server, /api → localhost:8787 proxy
 │   └── src/
-│       ├── main.jsx             entry point (router + providers)
-│       ├── App.jsx              login → setup → dashboard routing
-│       ├── config/firebase.js   Firebase init; demo mode when not configured
-│       ├── constants/           default categories, merchant keywords
-│       ├── context/             AuthContext, DataContext (app state)
-│       ├── hooks/               useSpeechRecognition (Web Speech API)
-│       ├── services/            api, auth, storage (Firestore/localStorage), expense parser
-│       ├── utils/               budget logic, dates, ₹ formatting, offline parser
+│       ├── main.jsx, App.jsx     entry point, routes, login → setup → app
+│       ├── pages/                Login, Dashboard (Report), Calendar, Autopays,
+│       │                         Analysis, Categories, PaymentMethods, Profile
 │       ├── components/
-│       │   ├── layout/          TopBar, BottomNav, SideMenu, AppLayout
-│       │   ├── dashboard/       TodayCard, ProgressRing, ExpenseList
-│       │   ├── expense/         ExpenseForm, ManualEntryModal, VoiceEntryModal
-│       │   ├── setup/           SetupWizard (3 popups), AutopayEditor
-│       │   └── common/          Modal, EmptyState
-│       ├── pages/               Login, Dashboard, Records, Analysis, Categories, Account
+│       │   ├── layout/           AppLayout, Sidebar (bottom bar on phones), TopBar, SideMenu (phone menu)
+│       │   ├── dashboard/        TodayCard, MonthBudgetCard, BudgetModal, ExpenseList, ProgressRing
+│       │   ├── expense/          VoiceEntryModal, ManualEntryModal, ExpenseForm
+│       │   ├── transactions/     Transactions (grouped list, CSV export)
+│       │   ├── setup/            SetupWizard, AutopayEditor
+│       │   ├── categories/       CategoryForm, EditCategoryModal
+│       │   ├── payments/         AddPaymentMethodModal
+│       │   ├── tour/             AppTour (guided tour)
+│       │   └── common/           Modal, KebabMenu (⋮), Icon, EmptyState, MonthSwitcher, OtpInput…
+│       ├── context/              AuthContext, DataContext (state + actions), ToastContext
+│       ├── hooks/                useSpeechRecognition, useTheme, useProfile
+│       ├── services/             api, authService, storage (sync + merge), expenseParser, iconSearch
+│       ├── utils/                budget, autopays, date, offlineParser, whenParser, merge, validate, format
+│       ├── constants/            categories, payment methods, merchants, autopay presets, nav
 │       └── styles/global.css
-├── functions/                   Firebase Cloud Functions (backend)
-│   ├── index.js                 Express API: /parse-expenses, /otp/send, /otp/verify
-│   └── src/
-│       ├── ai/                  Claude expense parser + JSON schema
-│       ├── auth/otp.js          email OTP → Firebase custom token
-│       ├── notifications/       morning / night / autopay push notifications
-│       └── utils/               mailer, server-side budget logic
-├── docs/                        project details and architecture
-├── firebase.json                hosting + functions + firestore config
-├── firestore.rules              users can only access their own data
-└── .firebaserc.example
+├── functions/                    Node.js server
+│   ├── src/dev/server.js         Express app: /api routes + serves client/dist
+│   ├── src/auth/session.js       signed session tokens
+│   ├── src/db/mongo.js           MongoDB model, load/save with versioning
+│   ├── src/ai/                   Claude expense parser + JSON schema
+│   └── .env.example              settings template
+└── docs/screenshots/             images used in this README
 ```
 
-## Run it locally (demo mode, no setup needed)
+---
+
+## Run it locally
+
+### Prerequisites
+
+- **Node.js 22** (with npm 10). Other recent versions work too, but use npm 10 when changing `functions/` dependencies so the lockfile matches Render.
+- A **MongoDB Atlas** cluster (the free tier is enough). *Optional:* without it the app still runs and keeps data in the browser.
+- **Google Chrome** or **Microsoft Edge** for voice input.
+- *Optional:* an **Anthropic API key** for AI parsing (the offline parser is used otherwise).
+
+### 1. Get the code
+
+```bash
+git clone https://github.com/Karan-Roshan/MyWallet.git
+cd MyWallet
+```
+
+### 2. Configure the server
+
+```bash
+cd functions
+npm install
+cp .env.example .env
+```
+
+Edit `functions/.env`:
+
+```bash
+# MongoDB Atlas → Connect → Drivers → connection string (with your database user's password)
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
+MONGODB_DB=mywallet
+
+# Signs login sessions (32+ characters). Generate one:
+# node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+SESSION_SECRET=<long-random-string>
+
+# Optional: AI reading of spoken expenses
+ANTHROPIC_API_KEY=
+AI_MODEL=claude-opus-5-5
+```
+
+> The SMTP / email settings in `.env.example` aren't needed: login codes are shown on the website.
+
+In **MongoDB Atlas → Network Access**, allow your IP address.
+
+### 3. Start the API server
+
+```bash
+npm run mail        # in functions/ → http://127.0.0.1:8787
+```
+
+You should see `Connected to MongoDB ✔`.
+
+### 4. Start the website (new terminal)
 
 ```bash
 cd client
 npm install
-npm run dev
+npm run dev         # → http://localhost:5173
 ```
 
-Open http://localhost:5173. Without Firebase keys the app runs in **demo mode**: data stays in your browser, the email OTP is shown on screen, and "Continue with Google" signs in a demo user. Voice entry works in Chrome; if the backend isn't running, expenses are read by the built-in offline parser.
+Open **http://localhost:5173**, choose **Sign up**, enter any email, type the code shown on the page, and complete setup. Vite forwards `/api/*` to the server on port 8787. Because `host: true` is set, phones on the same Wi-Fi can open the *Network* address Vite prints.
 
-## Connect Firebase (real login, database and AI)
+### Run it the way Render does (optional)
 
-1. Create a Firebase project. Enable **Authentication → Google**, **Firestore**, and the **Blaze** plan (needed for Cloud Functions).
-2. `cp .firebaserc.example .firebaserc` and set your project ID. Replace `your-firebase-project-id` in `client/vite.config.js` too.
-3. `cp client/.env.example client/.env` and fill in the web app config.
-4. `cp functions/.env.example functions/.env` and add your `ANTHROPIC_API_KEY` and SMTP details for OTP emails.
-5. Install and run:
-   ```bash
-   cd functions && npm install && npm run serve   # emulators
-   cd client && npm run dev
-   ```
-6. Deploy: `cd client && npm run build && cd .. && firebase deploy`
+```bash
+# from the project root
+npm run build       # installs + builds the website, installs the server
+npm start           # one server: website + API on http://127.0.0.1:8787
+```
 
-The AI API key is only used inside Cloud Functions and never reaches the browser.
+### Useful checks
 
-## Store data in MongoDB Atlas
+```bash
+curl http://localhost:5173/api/health      # → {"ok":true,"db":"ready"}
+```
 
-When a user logs in with an **emailed** code, the server gives them a signed session and their data
-(profile, budgets, expenses, autopays, categories, payment methods) is saved in MongoDB, one document per user
-in the `userdata` collection of the `mywallet` database. A copy is kept in the browser as a fallback.
+---
 
-1. Atlas → **Connect → Drivers** → copy the connection string.
-2. In `functions/.env`, set `MONGODB_URI` (with your database user's password in place of `<db_password>`) and a random `SESSION_SECRET`.
-3. Atlas → **Network Access** → add your current IP address.
-4. `cd functions && npm run mail` should print **Connected to MongoDB ✔**.
+## Deploy to Render
 
-## Email login codes (OTP straight to the inbox)
+1. Push the repository to GitHub.
+2. Render → **New → Web Service** → connect the repo.
+3. Settings:
 
-Without this, the app shows the 6-digit code on screen (demo mode). To email it instead:
+   | Setting | Value |
+   |---|---|
+   | Runtime | Node |
+   | Build Command | `npm run build` |
+   | Start Command | `npm start` |
 
-1. Use a Gmail account for sending. Turn on **2-Step Verification** (myaccount.google.com → Security).
-2. Create an **App Password**: https://myaccount.google.com/apppasswords → name it "MyWallet" → copy the 16-character password.
-3. `cp functions/.env.example functions/.env` and fill in:
-   ```
-   SMTP_USER=yourname@gmail.com
-   SMTP_PASS=abcdefghijklmnop   # the App Password, no spaces (never your normal password)
-   ```
-4. Start the mail server next to the app:
-   ```bash
-   cd functions && npm install && npm run mail     # http://127.0.0.1:8787
-   cd client && npm run dev                         # in another terminal
-   ```
-Codes expire after 10 minutes, allow 5 attempts, and can be re-sent after 30 seconds. They're stored only as a hash.
-For testing without sending real email, run `MAIL_TRANSPORT=log npm run mail` and the code is printed in the terminal.
+4. **Environment variables:** `MONGODB_URI`, `SESSION_SECRET` (required); `MONGODB_DB`, `ANTHROPIC_API_KEY`, `AI_MODEL` (optional). Render sets `PORT` itself.
+5. In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0` (Render's free plan has no fixed IP), and use a strong database password.
+6. Deploy, then open `https://<your-app>.onrender.com/api/health`.
 
-## Google sign-in (real Google account picker)
+> On the free plan the service sleeps after 15 minutes without traffic; the first visit afterwards takes ~30–60 s.
 
-"Continue with Google" opens Google's own account chooser once you add a free OAuth Client ID.
-Until then it shows a clearly labelled demo dialog.
+---
 
-1. Go to https://console.cloud.google.com/ → create (or pick) a project.
-2. **APIs & Services → OAuth consent screen**: choose *External*, fill in the app name and your email, save.
-3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → *Web application*.
-4. Under **Authorised JavaScript origins** add `http://localhost:5173` and `http://127.0.0.1:5173`
-   (and your real domain when you deploy).
-5. Copy the Client ID into `client/.env`:
-   ```
-   VITE_GOOGLE_CLIENT_ID=1234567890-abc123.apps.googleusercontent.com
-   ```
-6. Restart `npm run dev`. Only the user's name, email and profile photo are requested.
+## Security notes and limitations
 
-If you connect Firebase instead, Google sign-in goes through Firebase Authentication and this ID isn't needed.
+- **Login codes are shown on the screen.** This was a deliberate choice for the demo deployment, because Render's free plan blocks outgoing email (SMTP). It means anyone who types an email address can open that account. **Before real users join**, send codes by email (a paid Render plan with SMTP, or an email API) or add Google sign-in, and stop returning the code from `/api/otp/send`.
+- Codes are kept in server memory: a server restart clears pending codes (users just request a new one). Running several server instances would need a shared store (e.g. Redis).
+- Session tokens are signed with `SESSION_SECRET`; changing it logs everyone out.
+- Secrets live only in `functions/.env` (git-ignored) and in Render's environment settings.
+- Voice input depends on the browser's Web Speech API: Chrome and Edge (desktop and Android) work; Firefox and Brave don't, but typing always works.
 
-## Features
+---
 
-| Feature | Status |
-|---|---|
-| Email OTP and Google login | ✅ (demo mode + Firebase) |
-| First-time setup: budget, autopays, savings goal | ✅ |
-| Daily budget card with progress ring, green/yellow/red | ✅ |
-| Carry-forward of unspent / overspent money | ✅ |
-| Manual entry, edit, delete | ✅ |
-| AI voice entry (en-IN, hi-IN, Hinglish) + confirmation card | ✅ |
-| Typed fallback and offline keyword parser | ✅ |
-| Records, Categories (default + custom), Account | ✅ |
-| Analysis: category pie, daily trend, budget calendar, money leaks, month overview | ✅ |
-| Scheduled notifications (morning, night, autopay reminder) | Backend written; needs FCM token saved from the client |
-| 80% alert, PDF/Excel export, receipt scanning | Planned (see docs) |
+## Roadmap
 
-## Tech stack
+- Email or SMS delivery of login codes, and Google sign-in
+- Push notifications: morning budget, evening summary, autopay reminders (an earlier Firebase version of these exists in `functions/src/notifications/`)
+- Recurring income and multiple budgets (e.g. personal and household)
+- PDF/Excel monthly reports
+- Installable app (PWA) with offline entry
+- Automated tests for the budget maths and the parsers
 
-React 18 · Vite · React Router · Recharts · Firebase Auth / Firestore / Cloud Functions / Cloud Messaging · Web Speech API · Claude API (`@anthropic-ai/sdk`) · Nodemailer
+---
+
+<div align="center">
+
+Built by **Karan Roshan** · Made with React, Node.js, MongoDB and Claude
+
+</div>
