@@ -1,0 +1,16 @@
+# Installed packages (npm ci / npm install recreates them)
+node_modules/
+
+# Build output (Render runs the build itself)
+dist/
+
+# Secrets: never commit. Render reads these from its Environment settings.
+.env
+.env.*
+!.env.example
+
+# Editor / OS clutter
+.DS_Store
+*.log
+.vscode/
+.idea/
