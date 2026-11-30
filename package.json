@@ -6,7 +6,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "build": "npm ci --prefix client && npm run build --prefix client && npm ci --prefix functions --omit=dev",
+    "build": "npm ci --prefix client && npm run build --prefix client && npm install --prefix functions --omit=dev --no-audit --no-fund",
     "start": "node functions/src/dev/server.js"
   }
 }
