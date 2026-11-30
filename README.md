@@ -97,7 +97,7 @@ Tapping **Start tracking** opens the app and starts the **guided tour** automati
 |---|---|---|
 | <img src="docs/screenshots/tour-auto.png" alt="Tour welcome" width="290"> | <img src="docs/screenshots/tour-budget.png" alt="Tour: budget maths" width="290"> | <img src="docs/screenshots/tour-savings.png" alt="Tour: savings" width="290"> |
 
-An 18-step walkthrough of every page and button. It dims the screen, highlights one part at a time, moves between pages by itself and has **Back / Next / Skip**. It runs once for new users and can be replayed any time from **Menu → Guided Tour** (the sidebar on desktop, the menu button on phones) or from Profile. [How it's built ↓](#how-the-guided-tour-works)
+An 11-step walkthrough of the main features, from today's budget and savings to every page. It dims the screen, highlights one part at a time, moves between pages by itself and has **Back / Next / Skip**. It runs once for new users and can be replayed any time from **Menu → Guided Tour** (the sidebar on desktop, the menu button on phones) or from Profile. [How it's built ↓](#how-the-guided-tour-works)
 
 ### 4. Report: today's money at a glance
 

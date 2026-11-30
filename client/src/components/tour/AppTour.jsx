@@ -39,10 +39,10 @@ function BudgetMath({ settings, monthKey }) {
 }
 
 const SAVING_WAYS = [
-  { icon: 'calendar', title: 'Unspent money each day', text: 'When a day ends, whatever is left of its budget is saved. Overspending takes it back out.' },
-  { icon: 'check', title: 'Round-ups', text: 'Every expense counts rounded up to the next ₹10: pay ₹247, ₹250 is counted and ₹3 is saved instantly.' },
-  { icon: 'target', title: 'Budget rounding', text: 'Your daily budget is rounded down to a tidy amount; the difference is saved when the month starts.' },
-  { icon: 'plus', title: 'Income you add', text: 'Extra income (a bonus, freelance work…) goes straight into savings.' },
+  { icon: 'calendar', title: 'Unspent money', text: 'What’s left of each day’s budget is saved at day end.' },
+  { icon: 'check', title: 'Round-ups', text: 'Pay ₹247, ₹250 is counted and ₹3 is saved.' },
+  { icon: 'target', title: 'Budget rounding', text: 'The daily budget is rounded down; the rest is saved.' },
+  { icon: 'plus', title: 'Income you add', text: 'Goes straight into savings.' },
 ];
 
 function SavingsWays() {
@@ -60,18 +60,6 @@ function SavingsWays() {
 
 const STEPS = [
   {
-    route: '/', icon: 'sparkles', title: 'Welcome to MyWallet 👋',
-    text: 'A quick tour of how everything works, about a minute. Use Next and Back to move between steps, or Skip any time.',
-  },
-  {
-    route: '/', target: ['.greet'], icon: 'home', title: 'Your Report',
-    text: 'This is your home page. Everything about today’s money starts here.',
-  },
-  {
-    route: '/', target: ['.month-switcher'], icon: 'calendar', title: 'Switch months',
-    text: 'Use the arrows to look back at earlier months or plan the next one. Every page follows the month you pick.',
-  },
-  {
     route: '/', target: ['.hero'], icon: 'wallet', title: 'Today’s budget',
     text: 'The big number is what you can still spend today. The ring shows how much of today’s budget is used: green is fine, yellow is close, red is over.',
   },
@@ -82,12 +70,8 @@ const STEPS = [
   },
   {
     route: '/', target: ['.savings-btn'], top: true, icon: 'piggy', title: 'Your savings grow by themselves',
-    text: 'Tap the piggy bank to see your total; it hides again after 5 seconds. You don’t move money anywhere. It’s saved automatically in four ways:',
+    text: 'Tap the piggy bank to see your total. Money is saved automatically in four ways:',
     extra: 'savings',
-  },
-  {
-    route: '/', target: ['.hero-edit.icon-only', '.hero-cta'], icon: 'edit', title: 'Set or edit your budget',
-    text: 'Change this month’s income or savings goal here. Your daily budget updates straight away. The savings goal is a target to reach; it isn’t taken out of your budget.',
   },
   {
     route: '/', target: ['.fab-stack'], icon: 'mic', title: 'Add expenses',
@@ -96,10 +80,6 @@ const STEPS = [
   {
     route: '/', target: ['.tx-day', '.tx-card'], top: true, icon: 'records', title: 'Transactions',
     text: 'Every entry this month, grouped by day with the day’s total. Use ⋮ on an entry to edit or delete it, and Export (above the list) to download the month as a spreadsheet.',
-  },
-  {
-    route: '/', target: ['.sidebar .nav-items'], icon: 'menu', title: 'Move around',
-    text: 'Report, Calendar, Autopays and Analysis are always one tap away here. Let’s look at each one.',
   },
   {
     route: '/calendar', target: ['.cal-cell.is-today', '.cal-cell', '.cal-card'], icon: 'calendar', title: 'Calendar',
@@ -114,20 +94,12 @@ const STEPS = [
     text: 'See where your money goes: spending by category, each day against its budget, and how close you are to your savings goal.',
   },
   {
-    route: '/', target: ['.menu-btn', '.sidebar .nav-items'], icon: 'menu', title: 'More in the menu',
-    text: 'Categories, Payment Methods and your Profile live here, along with light/dark mode and Log out.',
-  },
-  {
     route: '/categories', target: ['.cat-tile', '.cat-tiles'], icon: 'tag', title: 'Categories',
     text: 'How much went to each category this month. Create your own with any icon and colour, or use ⋮ to edit or delete one.',
   },
   {
     route: '/payments', target: ['.pay-row', 'section.card:has(.pay-list)'], icon: 'card', title: 'Payment Methods',
     text: 'UPI, cash, cards and wallets, with what you spent through each. Add your own, like “HDFC Credit Card”.',
-  },
-  {
-    route: '/profile', target: ['.profile-hero'], icon: 'user', title: 'Your profile',
-    text: 'Your details and appearance settings. You can take this tour again from here any time.',
   },
   {
     route: '/', icon: 'check', title: 'You’re all set! 🎉',
@@ -299,7 +271,7 @@ export default function AppTour({ onDone }) {
         <div className="tour-actions">
           {shown > 0 && <button type="button" className="btn btn-secondary" onClick={back} disabled={!visible}><Icon name="arrowLeft" size={16} /> Back</button>}
           <button type="button" className="btn btn-primary" onClick={next} disabled={!visible}>
-            {last ? <>Get started <Icon name="check" size={16} /></> : shown === 0 ? <>Start tour <Icon name="arrowRight" size={16} /></> : <>Next <Icon name="arrowRight" size={16} /></>}
+            {last ? <>Get started <Icon name="check" size={16} /></> : <>Next <Icon name="arrowRight" size={16} /></>}
           </button>
         </div>
       </div>
