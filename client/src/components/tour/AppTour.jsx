@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import Icon from '../common/Icon';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faWallet, faCalculator, faPiggyBank, faMicrophone, faReceipt, faCalendarDays, faArrowsRotate, faChartPie, faTags,
+  faCreditCard, faChampagneGlasses, faCalendarCheck, faCoins, faScissors, faSackDollar, faArrowLeft, faArrowRight, faCheck,
+} from '@fortawesome/free-solid-svg-icons';
 import { useData } from '../../context/DataContext';
 import { toMonthKey, daysInMonth, monthLabel } from '../../utils/date';
 import { sumAutopays, roundBudget, roundingSaved } from '../../utils/budget';
@@ -33,16 +37,16 @@ function BudgetMath({ settings, monthKey }) {
       <div className="sum"><span>= Money to spend</span><strong>{formatINR(spendable)}</strong></div>
       <div><span>÷ {days} days</span><strong>{formatINR(Math.floor(raw))} / day</strong></div>
       <div className="total"><span>Rounded down: your Base / day</span><strong>{formatINR(base)}</strong></div>
-      {toSavings >= 1 && <p className="tour-math-note">The bit cut off by rounding, {formatINR(Math.round(toSavings))} this month, goes straight to your savings.</p>}
+      {toSavings >= 1 && <p className="tour-math-note">The little bit cut off by rounding ({formatINR(Math.round(toSavings))} this month) goes straight to your savings.</p>}
     </div>
   );
 }
 
 const SAVING_WAYS = [
-  { icon: 'calendar', title: 'Unspent money', text: 'What’s left of each day’s budget is saved at day end.' },
-  { icon: 'check', title: 'Round-ups', text: 'Pay ₹247, ₹250 is counted and ₹3 is saved.' },
-  { icon: 'target', title: 'Budget rounding', text: 'The daily budget is rounded down; the rest is saved.' },
-  { icon: 'plus', title: 'Income you add', text: 'Goes straight into savings.' },
+  { icon: faCalendarCheck, title: 'Unspent money', text: 'Whatever’s left of a day’s budget is saved when the day ends.' },
+  { icon: faCoins, title: 'Round-ups', text: 'Pay ₹247 and we count ₹250, so ₹3 goes to savings.' },
+  { icon: faScissors, title: 'Budget rounding', text: 'Your daily budget is rounded down, and the difference is saved.' },
+  { icon: faSackDollar, title: 'Extra income', text: 'Bonuses and other income go straight into savings.' },
 ];
 
 function SavingsWays() {
@@ -50,7 +54,7 @@ function SavingsWays() {
     <ul className="tour-ways">
       {SAVING_WAYS.map((w) => (
         <li key={w.title}>
-          <span className="tour-way-icon"><Icon name={w.icon} size={14} stroke={2.5} /></span>
+          <span className="tour-way-icon"><FontAwesomeIcon icon={w.icon} /></span>
           <div><strong>{w.title}</strong><span>{w.text}</span></div>
         </li>
       ))}
@@ -60,50 +64,50 @@ function SavingsWays() {
 
 const STEPS = [
   {
-    route: '/', target: ['.hero'], icon: 'wallet', title: 'Today’s budget',
-    text: 'The big number is what you can still spend today. The ring shows how much of today’s budget is used: green is fine, yellow is close, red is over.',
+    route: '/', target: ['.hero'], icon: faWallet, title: 'Today’s budget',
+    text: 'This is how much you can spend today. The ring fills up as you spend: green means you’re on track, yellow means you’re getting close, and red means you’ve gone over.',
   },
   {
-    route: '/', target: ['.hero-meta', '.hero'], top: true, icon: 'wallet', title: 'How your daily budget is made',
-    text: 'Your monthly money is shared out equally across the days of the month, after setting aside what autopays will take. That’s the Base / day shown here.',
+    route: '/', target: ['.hero-meta', '.hero'], top: true, icon: faCalculator, title: 'How your daily budget is made',
+    text: 'We take your monthly income, set aside your autopays, and share the rest equally across the month. That’s your Base / day.',
     extra: 'budget',
   },
   {
-    route: '/', target: ['.savings-btn'], top: true, icon: 'piggy', title: 'Your savings grow by themselves',
-    text: 'Tap the piggy bank to see your total. Money is saved automatically in four ways:',
+    route: '/', target: ['.savings-btn'], top: true, icon: faPiggyBank, title: 'Your savings grow by themselves',
+    text: 'Tap the piggy bank any time to see your total. There’s nothing else you need to do. Your savings grow in four ways:',
     extra: 'savings',
   },
   {
-    route: '/', target: ['.fab-stack'], icon: 'mic', title: 'Add expenses',
-    text: 'Tap the mic and just say it: “Coffee 250 and Uber 320 yesterday at 9 am”. The date and time are picked up from what you say. Or tap + to type an entry.',
+    route: '/', target: ['.fab-stack'], icon: faMicrophone, title: 'Add expenses',
+    text: 'Just tap the mic and say it, for example “Coffee 250 and Uber 320 yesterday at 9 am”. We’ll pick up the amount, date and time for you. Prefer typing? Tap +.',
   },
   {
-    route: '/', target: ['.tx-day', '.tx-card'], top: true, icon: 'records', title: 'Transactions',
-    text: 'Every entry this month, grouped by day with the day’s total. Use ⋮ on an entry to edit or delete it, and Export (above the list) to download the month as a spreadsheet.',
+    route: '/', target: ['.tx-day', '.tx-card'], top: true, icon: faReceipt, title: 'Transactions',
+    text: 'All your entries for the month, grouped by day. Tap ⋮ to edit or delete one, or use Export to download the month as a spreadsheet.',
   },
   {
-    route: '/calendar', target: ['.cal-cell.is-today', '.cal-cell', '.cal-card'], icon: 'calendar', title: 'Calendar',
-    text: 'Each day shows its Budget, what’s left (Rest) and what you spent. Green days stayed within budget, red ones went over. Tap a day to see its expenses.',
+    route: '/calendar', target: ['.cal-cell.is-today', '.cal-cell', '.cal-card'], icon: faCalendarDays, title: 'Calendar',
+    text: 'Each day shows its budget, what’s left and what you spent. Green days stayed on budget and red days went over. Tap any day to see its details.',
   },
   {
-    route: '/autopays', target: ['.autopay-rows li', '.pay-add.add-row'], top: true, icon: 'repeat', title: 'Autopays',
-    text: 'Rent, EMIs, subscriptions and SIPs that leave automatically. Add them once and they repeat every month, each with its due date and status. Each one is spread over the days of its cycle, so your daily budget only counts money you can really spend.',
+    route: '/autopays', target: ['.autopay-rows li', '.pay-add.add-row'], top: true, icon: faArrowsRotate, title: 'Autopays',
+    text: 'Add your rent, EMIs, subscriptions and SIPs once, and they’ll repeat every month. They’re set aside first, so your daily budget only shows money you can really spend.',
   },
   {
-    route: '/analysis', target: ['section.card:has(.cat-legend) .chart-wrap', '.stats-grid', '.page .card'], icon: 'chart', title: 'Analysis',
-    text: 'See where your money goes: spending by category, each day against its budget, and how close you are to your savings goal.',
+    route: '/analysis', target: ['section.card:has(.cat-legend) .chart-wrap', '.stats-grid', '.page .card'], icon: faChartPie, title: 'Analysis',
+    text: 'See where your money goes, how each day compared with its budget, and how close you are to your savings goal.',
   },
   {
-    route: '/categories', target: ['.cat-tile', '.cat-tiles'], icon: 'tag', title: 'Categories',
-    text: 'How much went to each category this month. Create your own with any icon and colour, or use ⋮ to edit or delete one.',
+    route: '/categories', target: ['.cat-tile', '.cat-tiles'], icon: faTags, title: 'Categories',
+    text: 'See how much went to each category this month. You can create your own with any icon and colour, or tap ⋮ to edit one.',
   },
   {
-    route: '/payments', target: ['.pay-row', 'section.card:has(.pay-list)'], icon: 'card', title: 'Payment Methods',
-    text: 'UPI, cash, cards and wallets, with what you spent through each. Add your own, like “HDFC Credit Card”.',
+    route: '/payments', target: ['.pay-row', 'section.card:has(.pay-list)'], icon: faCreditCard, title: 'Payment Methods',
+    text: 'UPI, cash, cards and wallets, with how much you’ve spent through each. Feel free to add your own, like “HDFC Credit Card”.',
   },
   {
-    route: '/', icon: 'check', title: 'You’re all set! 🎉',
-    text: 'Start by adding today’s first expense: tap the mic and say it. Happy saving!',
+    route: '/', icon: faChampagneGlasses, title: 'You’re all set!', finale: true,
+    text: 'Thanks for taking the tour! Why not add your first expense now? Just tap the mic and say it. Happy saving!',
   },
 ];
 
@@ -257,9 +261,9 @@ export default function AppTour({ onDone }) {
         style={{ top: spot.top, left: spot.left, width: spot.width, height: spot.height, borderRadius: spot.radius }}
       />
 
-      <div className={`tour-card${visible ? ' is-visible' : ''}`} ref={cardRef} tabIndex={-1} style={{ top, left }}>
+      <div className={`tour-card${visible ? ' is-visible' : ''}${step.finale ? ' is-finale' : ''}`} ref={cardRef} tabIndex={-1} style={{ top, left }}>
         <div className="tour-head">
-          <span className="tour-icon"><Icon name={step.icon} size={20} /></span>
+          <span className="tour-icon"><FontAwesomeIcon icon={step.icon} /></span>
           <span className="tour-count">{shown + 1} / {STEPS.length}</span>
           {!last && <button type="button" className="tour-skip" onClick={onDone}>Skip tour</button>}
         </div>
@@ -269,9 +273,9 @@ export default function AppTour({ onDone }) {
         {step.extra === 'savings' && <SavingsWays />}
         <div className="tour-progress" aria-hidden="true"><i style={{ width: `${((shown + 1) / STEPS.length) * 100}%` }} /></div>
         <div className="tour-actions">
-          {shown > 0 && <button type="button" className="btn btn-secondary" onClick={back} disabled={!visible}><Icon name="arrowLeft" size={16} /> Back</button>}
+          {shown > 0 && <button type="button" className="btn btn-secondary" onClick={back} disabled={!visible}><FontAwesomeIcon icon={faArrowLeft} /> Back</button>}
           <button type="button" className="btn btn-primary" onClick={next} disabled={!visible}>
-            {last ? <>Get started <Icon name="check" size={16} /></> : <>Next <Icon name="arrowRight" size={16} /></>}
+            {last ? <>Let’s go <FontAwesomeIcon icon={faCheck} /></> : <>Next <FontAwesomeIcon icon={faArrowRight} /></>}
           </button>
         </div>
       </div>
