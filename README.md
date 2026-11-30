@@ -428,37 +428,60 @@ MyWallet/
 
 ## Run it locally
 
+You will use **two terminal windows**: one for the API server (`functions/`) and one for the website (`client/`). Every command below says which folder it runs in. If a command fails, check the folder first: most problems come from running a command in the wrong one.
+
+```
+MyWallet/            ← project root
+├── client/          ← the website      (npm run dev)
+└── functions/       ← the API server   (npm run mail)
+```
+
 ### Prerequisites
 
-- **Node.js 22** (with npm 10). Other recent versions work too, but use npm 10 when changing `functions/` dependencies so the lockfile matches Render.
-- A **MongoDB Atlas** cluster (the free tier is enough). *Optional:* without it the app still runs and keeps data in the browser.
-- **Google Chrome** or **Microsoft Edge** for voice input.
-- *Optional:* an **Anthropic API key** for AI parsing (the offline parser is used otherwise).
+| You need | Check with | Notes |
+|---|---|---|
+| **Node.js 22** (comes with npm 10) | `node -v` → `v22.x` | Newer versions also run the app. Only use npm 10 when *changing* `functions/` dependencies, so the lockfile matches Render. |
+| **Git** | `git --version` | |
+| **MongoDB Atlas** cluster (free tier is fine) | | Optional: without it, data is kept in the browser only. |
+| **Chrome** or **Edge** | | Needed for voice input. Typing works in every browser. |
+| **Anthropic API key** | | Optional: enables AI reading of spoken expenses. A built-in reader is used otherwise. |
 
-### 1. Get the code
+### Step 1: Get the code (once)
 
 ```bash
 git clone https://github.com/Karan-Roshan/MyWallet.git
 cd MyWallet
 ```
 
-### 2. Configure the server
+### Step 2: Install everything (once, and after pulling dependency changes)
+
+From the **project root**:
 
 ```bash
-cd functions
-npm install
-cp .env.example .env
+npm install --prefix functions
+npm install --prefix client
 ```
 
-Edit `functions/.env`:
+### Step 3: Create the server settings file (once)
+
+From the **project root**, create `functions/.env` from the template. **Only if it doesn't exist yet**:
 
 ```bash
-# MongoDB Atlas → Connect → Drivers → connection string (with your database user's password)
+[ -f functions/.env ] && echo "functions/.env already exists: keep it" || cp functions/.env.example functions/.env
+```
+
+> ⚠️ **Never run `cp functions/.env.example functions/.env` on its own once you have a `.env`.** It overwrites your real settings with an empty template, and your MongoDB link and session secret are lost.
+
+Open `functions/.env` and fill in:
+
+```bash
+# MongoDB Atlas → Connect → Drivers → copy the connection string, put your database user's password in it.
+# If the password has special characters (@ : / ? # [ ] %), URL-encode them, or use letters and numbers only.
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
 MONGODB_DB=mywallet
 
-# Signs login sessions (32+ characters). Generate one:
-# node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+# Signs login sessions (at least 32 characters). Generate one and paste it here:
+#   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 SESSION_SECRET=<long-random-string>
 
 # Optional: AI reading of spoken expenses
@@ -466,41 +489,87 @@ ANTHROPIC_API_KEY=
 AI_MODEL=claude-opus-5-5
 ```
 
-> The SMTP / email settings in `.env.example` aren't needed: login codes are shown on the website.
+- The SMTP / email settings in the template are **not needed**: login codes are shown on the website.
+- In **MongoDB Atlas → Network Access**, add your current IP address (or `0.0.0.0/0` for testing).
 
-In **MongoDB Atlas → Network Access**, allow your IP address.
-
-### 3. Start the API server
+### Step 4: Start the API server (Terminal 1)
 
 ```bash
-npm run mail        # in functions/ → http://127.0.0.1:8787
+cd functions
+npm run mail
 ```
 
-You should see `Connected to MongoDB ✔`.
+Wait until you see:
 
-### 4. Start the website (new terminal)
+```
+MyWallet server on http://127.0.0.1:8787
+Connected to MongoDB ✔
+```
+
+Leave this terminal running.
+
+### Step 5: Start the website (Terminal 2)
+
+Open a **new** terminal window, go to the project root, then:
 
 ```bash
 cd client
-npm install
-npm run dev         # → http://localhost:5173
+npm run dev
 ```
 
-Open **http://localhost:5173**, choose **Sign up**, enter any email, type the code shown on the page, and complete setup. Vite forwards `/api/*` to the server on port 8787. Because `host: true` is set, phones on the same Wi-Fi can open the *Network* address Vite prints.
+Wait until Vite prints `Local: http://localhost:5173/`. Leave this terminal running too.
+
+### Step 6: Use the app
+
+1. Open **http://localhost:5173**.
+2. Choose **Sign up**, enter any email address, and tap **Sign up with OTP**.
+3. Type the 6-digit code shown on the page.
+4. Complete the setup (name, phone, monthly income, autopays, savings goal).
+
+The website forwards every `/api/*` request to the server on port 8787. Phones on the same Wi-Fi can open the *Network* address Vite prints (for example `http://192.168.1.27:5173`).
+
+### Stopping and restarting
+
+- **Stop:** press `Ctrl + C` in each terminal.
+- **After changing code in `client/`:** nothing to do. The page reloads by itself.
+- **After changing code or `.env` in `functions/`:** stop Terminal 1 with `Ctrl + C`, then run `npm run mail` again.
+
+### Check that it works
+
+From any folder, while both terminals are running:
+
+```bash
+curl http://localhost:5173/api/health
+# → {"ok":true,"db":"ready"}   ("db" is not "ready" → see "MongoDB is NOT set up" below)
+```
+
+### Troubleshooting
+
+| You see | Why | Fix |
+|---|---|---|
+| `npm error Missing script: "mail"` | You're not in `functions/` (e.g. in the project root or `client/`). | `cd functions`, then `npm run mail`. |
+| `npm error Missing script: "dev"` | You're not in `client/`. | Go to the project root, then `cd client` and `npm run dev`. |
+| `cd: no such file or directory: client` | You're inside `functions/`; `client/` is next to it, not inside. | `cd ../client` |
+| `Error: listen EADDRINUSE … 8787` | The API server is already running (another terminal, or an earlier run). | Use the one that's running, or stop it: `lsof -ti:8787 \| xargs kill`, then start again. |
+| `Port 5173 is in use, trying another one…` | The website is already running elsewhere. | Use the address Vite prints, or stop the other one: `lsof -ti:5173 \| xargs kill`. |
+| `MongoDB is NOT set up: add MONGODB_URI…` | `functions/.env` is missing or `MONGODB_URI` is empty (for example after copying the template over it). | Fill in `MONGODB_URI` in `functions/.env` (Step 3), then restart the server. |
+| `MongoDB connection failed: bad auth` | Wrong database password in `MONGODB_URI`. | Atlas → **Database Access** → check or reset the user's password, update `.env`, restart. |
+| `MongoDB connection failed` (timeout) | Your IP isn't allowed in Atlas. | Atlas → **Network Access** → add your IP, restart the server. |
+| `SESSION_SECRET is missing or too short` | `SESSION_SECRET` is empty or under 32 characters. | Generate one (Step 3), restart. |
+| `npm warn EBADENGINE … required: { node: '20' }` | Only a warning about the Node version. | Safe to ignore. |
+| The page shows "Can't reach the server" | Terminal 1 (API server) isn't running. | Start it (Step 4). |
+| Voice button does nothing | The browser has no speech support (Firefox, Brave, Safari on some versions). | Use Chrome or Edge, or type the expense. |
 
 ### Run it the way Render does (optional)
 
+One server for both the website and the API. From the **project root**:
+
 ```bash
-# from the project root
 npm run build       # installs + builds the website, installs the server
-npm start           # one server: website + API on http://127.0.0.1:8787
+npm start           # website + API on http://127.0.0.1:8787
 ```
 
-### Useful checks
-
-```bash
-curl http://localhost:5173/api/health      # → {"ok":true,"db":"ready"}
-```
+Open **http://127.0.0.1:8787**. Stop any `npm run mail` first, as both use port 8787.
 
 ---
 
